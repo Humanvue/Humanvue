@@ -4,7 +4,7 @@ name: Deploy Squad Trivia
 
 on:
   push:
-    branches: [main, claude/project-thread-vingpb, claude/project-thread-01h2hv]
+    branches: [main, claude/project-thread-vingpb]
     paths: ['trivia/**', 'plan/**', '.github/workflows/trivia-pages.yml']
   workflow_dispatch:
 
