@@ -67,7 +67,7 @@
       ${TP.rows.length ? `<div class="panel"><div class="row wrap"><h3 class="grow">How the TSP funds have actually done</h3>${App.seg('per', [[1, '1 year'], [5, '5 years'], [10, '10 years'], [15, '15 years']], IV.per)}</div>
         <div class="row wrap slicer"><span class="small muted">Funds (this page only):</span>${TP.funds.map(f => `<label class="tick"><input type="checkbox" data-fund="${esc(f)}" ${IV.funds.includes(f) ? 'checked' : ''}> ${esc(f)}</label>`).join('')}</div>
         <div class="chart-box tall"><canvas id="tfh"></canvas></div>
-        <p class="small muted">What $10,000 put in ${IV.per} year${IV.per > 1 ? 's' : ''} ago would be worth now, from TSP's month-end share prices (through ${esc(TP.asOf)}, refreshed daily). Past results don't promise future ones.</p></div>` : ''}
+        <p class="small muted">What $10,000 put in ${IV.per} year${IV.per > 1 ? 's' : ''} ago would be worth now, from TSP's month-end share prices (through ${esc(TP.asOf)}; tsp.gov blocks automatic downloads, so ask me to refresh it). Past results don't promise future ones.</p></div>` : ''}
       <div class="panel"><h3>Guidance</h3><ul class="clean">${tips.map(([c, t, d]) => `<li><span class="chip ${c}">${c === 'ok' ? 'tip' : 'first'}</span> <b>${t}</b><div class="small">${d}</div></li>`).join('')}</ul></div>
       <div class="panel"><h3>TSP funds in plain words</h3><table class="simple left">${L.tspFunds.map(f => `<tr><td><b>${f.name}</b></td><td>${f.what}</td><td>${'●'.repeat(f.risk)}${'○'.repeat(5 - f.risk)}</td></tr>`).join('')}</table></div>`;
     bindFields(el, V, 'invest');

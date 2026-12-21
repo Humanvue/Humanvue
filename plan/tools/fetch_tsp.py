@@ -4,7 +4,11 @@ so the workflow keeps the saved copy."""
 import csv, io, json, sys, urllib.request
 
 URL = 'https://www.tsp.gov/data/fund-price-history.csv'
-raw = urllib.request.urlopen(urllib.request.Request(URL, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'text/csv,*/*'}), timeout=90).read().decode('utf-8-sig')
+# tsp.gov blocks most cloud servers, so a saved copy can be passed as the first argument instead.
+if len(sys.argv) > 1:
+    raw = open(sys.argv[1], encoding='utf-8-sig').read()
+else:
+    raw = urllib.request.urlopen(urllib.request.Request(URL, headers={'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15', 'Accept': 'text/csv,*/*', 'Referer': 'https://www.tsp.gov/share-price-history/'}), timeout=90).read().decode('utf-8-sig')
 rows = list(csv.reader(io.StringIO(raw)))
 head = [h.strip() for h in rows[0]]
 want = ['G Fund', 'F Fund', 'C Fund', 'S Fund', 'I Fund', 'L Income', 'L 2030', 'L 2035', 'L 2040']
