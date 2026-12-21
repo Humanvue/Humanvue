@@ -9,7 +9,7 @@
   const fmtDate = (t) => t ? new Date(t).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'never';
   const ago = (t) => { if (!t) return 'never'; const d = (Date.now() - new Date(t).getTime()) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? Math.floor(d) + ' days ago' : Math.floor(d / 30) + ' months ago'; };
 
-  const blank = () => ({ v: 1, facts: {}, conds: [], settings: { planRating: 70 }, income: {}, updated: {} });
+  const blank = () => ({ v: 1, facts: {}, conds: [], settings: { planRating: 70 }, income: {}, updated: {}, budget: { rows: [], na: {} }, cal: { events: [] }, invest: {}, ins: {} });
   let S = blank();
 
   const App = window.App = { $, $$, esc, money, money2, uid, fmtDate, ago, get S() { return S; } };
@@ -17,7 +17,7 @@
   // ---------- saving ----------
   App.touch = (dataset) => { S.updated[dataset] = Date.now(); };
   App.save = (dataset) => { if (dataset) App.touch(dataset); Cloud.save(S); App.renderStatus(); };
-  App.replaceState = (s) => { S = Object.assign(blank(), s || {}); S.settings = Object.assign(blank().settings, S.settings); };
+  App.replaceState = (s) => { S = Object.assign(blank(), s || {}); ['budget', 'cal'].forEach(k => { S[k] = Object.assign(blank()[k], S[k]); }); S.settings = Object.assign(blank().settings, S.settings); };
 
   // ---------- approved data ----------
   // A fact: { key, page, label, value, unit, source, note, status, addedAt, decidedAt }
@@ -38,8 +38,10 @@
     const f = S.facts[key]; if (!f) return;
     f.status = status; f.decidedAt = Date.now();
     if (f.kind === 'condition') App.syncCondition(f);
+    if (App.syncers[f.kind]) App.syncers[f.kind](f);
     App.save(f.page || 'inbox');
   };
+  App.syncers = {}; // kind -> function(fact), set by pages that keep their own rows
   App.syncCondition = (f) => {
     const i = S.conds.findIndex(c => c.factKey === f.key);
     if (f.status === 'approved') {

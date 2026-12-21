@@ -54,7 +54,7 @@
         <div class="panel toggle-card ${I.civ.on ? 'on' : ''}"><label class="row"><input type="checkbox" data-on="civ" ${I.civ.on ? 'checked' : ''}> <b>Civilian nurse</b></label>
           <label>Hourly pay $<input type="number" data-k="civ.rate" value="${esc(I.civ.rate)}" min="0" step="0.5"></label>
           <label>Hours a week <input type="number" data-k="civ.hrs" value="${esc(I.civ.hrs)}" min="0" max="80"></label>
-          <p class="small muted">Your own guess for now. The civilian jobs page (Wave 2) will fill in real Twin Cities and Mayo pay.</p></div>
+          <p class="small muted">Your own guess, or use a real rate from the <a href="#/civjobs">Civilian jobs</a> page.</p></div>
         <div class="panel toggle-card ${I.pd.on ? 'on' : ''}"><label class="row"><input type="checkbox" data-on="pd" ${I.pd.on ? 'checked' : ''}> <b>Per diem</b></label>
           <label>Hourly pay $<input type="number" data-k="pd.rate" value="${esc(I.pd.rate)}" min="0" step="0.5"></label>
           <label>Hours a month <input type="number" data-k="pd.hrs" value="${esc(I.pd.hrs)}" min="0" max="200"></label>

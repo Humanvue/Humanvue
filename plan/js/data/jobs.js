@@ -20,7 +20,7 @@ REF.vaNurseBenefits = [
   { g: 'Retirement', t: 'Thrift Savings Plan (TSP) match', what: 'VA puts in 1% automatically, then matches your contributions up to a total of 5%. You keep your current TSP account and add to it.',
     max: 'Put in at least 5% from day one so you get the full match. That is free money, about $4,500 a year on a Nurse I salary.' },
   { g: 'Health', t: 'FEHB health insurance', what: 'Federal health plans, with the government paying about 72% of the premium. Dental and vision are separate (FEDVIP). Some plans come with an HSA.',
-    max: 'As an Army retiree you also have TRICARE. You may save money by skipping FEHB and using TRICARE Select, or by choosing a cheap FEHB HSA plan. The Insurance page (Wave 3) will compare them.' },
+    max: 'As an Army retiree you also have TRICARE. You may save money by skipping FEHB and using TRICARE Select, or by choosing a cheap FEHB HSA plan. The Insurance page compares them.' },
   { g: 'Health', t: 'Life insurance (FEGLI)', what: 'Basic coverage of about one year of pay plus $2,000. The government pays about a third of the basic cost.', max: 'Compare FEGLI with VGLI, VALife and term life before you add extra coverage.' },
   { g: 'Education', t: 'Education Debt Reduction Program (EDRP)', what: 'Pays down student loans: up to $200,000 total, at up to $40,000 a year, for hard-to-fill jobs.',
     max: 'Look for "EDRP authorized" in job titles; several Minnesota postings already say this. Get it in writing before you accept. It pays on loans, so it works best if the DNP uses federal loans.' },

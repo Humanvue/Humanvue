@@ -1,17 +1,9 @@
-// Pages planned for later waves, and the Data freshness page.
+// The Data freshness page.
 (function () {
-  const { esc, fmtDate, ago } = App;
-  const soon = (id, title, icon, group, tone, wave, items) => App.page({ id, title, icon, group, tone, wave, blurb: `Coming in Wave ${wave}.`, render(el) {
-    el.innerHTML = `<div class="panel"><h3>What this page will do</h3><ul class="clean">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`;
-  } });
-  soon('budget', 'Budget', '📒', 'Money', 'money', 3, ['Every expense on its own editable row (no grouping)', 'Checklist of costs people most often forget, filled from your old files']);
-  soon('calendar', 'Calendar', '📅', 'Schedule', 'mil', 3, ['Upload screenshots or your Excel terminal leave plan to read the dates', 'Spring practicum and school days', 'Send to your Google calendar and a link to subscribe on your iPhone']);
-  soon('invest', 'Investments', '📈', 'Money', 'money', 3, ['Your current TSP and a future VA TSP or civilian 401(k)/403(b)', 'Guidance on changes worth making, including HSA health plans']);
-  soon('insurance', 'Insurance', '🛡', 'Money', 'money', 3, ['TRICARE, civilian and VA health plans compared', 'Ways to save on life, auto and homeowner insurance']);
-
+  const { fmtDate, ago, esc } = App;
   App.page({ id: 'freshness', title: 'Data freshness', icon: '🕒', group: 'Start', blurb: 'When each set of data was last updated.', render(el) {
     const S = App.S;
-    const refs = [REF.cfrInfo, REF.vaComp, REF.vaNurse, REF.tax, REF.benefitsInfo, REF.usajobs, REF.locality, REF.col, REF.vaNurseInfo, REF.civEmployers, REF.perDiem, Object.assign({ title: 'Property tax rates by state' }, REF.propTax), Object.assign({ title: 'State tax on military retired pay' }, REF.stateRetTax)];
+    const refs = [REF.cfrInfo, REF.vaComp, REF.vaNurse, REF.tax, REF.benefitsInfo, REF.usajobs, REF.locality, REF.col, REF.vaNurseInfo, REF.civEmployers, REF.perDiem, Object.assign({ title: 'Property tax rates by state' }, REF.propTax), Object.assign({ title: 'State tax on military retired pay' }, REF.stateRetTax), REF.tricare, REF.vaHealth, REF.limits, REF.life];
     const facts = Object.values(S.facts);
     const byPage = {}; facts.forEach(f => { const p = f.page || 'other'; const t = Math.max(f.decidedAt || 0, f.addedAt || 0); byPage[p] = Math.max(byPage[p] || 0, t); });
     const pageName = (id) => (App.pages.find(p => p.id === id) || { title: id }).title;

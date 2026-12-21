@@ -6,6 +6,8 @@
   App.fmtValue = (f) => {
     const v = f.value;
     if (f.kind === 'note') return esc(v);
+    if (f.kind === 'expense') return `${esc(v.name)}: ${money(+v.amt, 2)} ${({ weekly: 'a week', monthly: 'a month', quarterly: 'every 3 months', yearly: 'a year', once: 'one time' })[v.freq] || ''}${v.cat ? ' · ' + esc(v.cat) : ''}`;
+    if (f.kind === 'event') return `${esc(v.title)} · ${fmtDate(v.date + 'T12:00:00')}${v.end && v.end !== v.date ? ' to ' + fmtDate(v.end + 'T12:00:00') : ''}`;
     if (f.kind === 'condition') return `${esc(v.name)} — ${v.pct}%${v.dc ? ` (DC ${esc(v.dc)})` : ''}${v.limb ? ' · ' + ({ la: 'left arm', ra: 'right arm', ll: 'left leg', rl: 'right leg' }[v.limb]) : ''}`;
     if (f.unit === '$') return money(+v, 2);
     if (f.unit === '$/mo') return money(+v, 2) + ' a month';
@@ -44,7 +46,7 @@
         <label class="btn">Import a data file<input type="file" id="imp" accept=".json,application/json" hidden></label>
       </div>
       ${!list.length ? `<div class="panel muted">${tab === 'pending' ? 'Nothing waiting. When I prepare new data for you, import the file here and it shows up in this list.' : 'Nothing here yet.'}</div>` : ''}
-      ${Object.entries(byPage).map(([pg, fs]) => `<section class="panel"><h3>${esc(pageName(pg))}</h3>${fs.map(f => `
+      ${Object.entries(byPage).map(([pg, fs]) => `<section class="panel"><div class="row wrap"><h3 class="grow">${esc(pageName(pg))} <span class="small muted">(${fs.length})</span></h3>${tab === 'pending' && fs.length > 1 ? `<button class="btn ok" data-all="${esc(pg)}">✓ Approve all ${fs.length} after reading them</button>` : ''}</div>${fs.map(f => `
         <div class="fact ${f.status}">
           <div class="fact-main"><div class="fact-label">${esc(f.label)}</div><div class="fact-value">${App.fmtValue(f)}</div>
             ${f.prev !== undefined ? `<div class="small muted">Replaces: ${esc(typeof f.prev === 'object' ? JSON.stringify(f.prev) : f.prev)}</div>` : ''}
@@ -55,6 +57,7 @@
     el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; App.rerender(); });
     el.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { App.decide(b.dataset.ok, 'approved'); App.rerender(); });
     el.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { App.decide(b.dataset.no, 'rejected'); App.rerender(); });
+    el.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { if (!confirm('Approve all ' + byPage[b.dataset.all].length + ' items in this section?')) return; byPage[b.dataset.all].forEach(f => App.decide(f.key, 'approved')); App.rerender(); });
     el.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { App.decide(b.dataset.undo, 'pending'); App.rerender(); });
     App.$('#imp', el).onchange = async (e) => {
       const file = e.target.files[0]; if (!file) return;
