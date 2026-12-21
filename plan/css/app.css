@@ -214,3 +214,4 @@ details > summary { cursor: pointer; }
   table.simple { font-size: .85rem; }
   .big { font-size: 1.6rem; }
 }
+.shift { border-top: 1px dashed var(--line); padding-top: .4rem; display: flex; flex-direction: column; gap: .35rem; }
