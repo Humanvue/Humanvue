@@ -42,6 +42,22 @@
   };
   const bindBudget = (el) => el.querySelectorAll('[data-h]').forEach(i => i.onchange = () => { App.S.home[i.dataset.h] = i.value === '' ? '' : +i.value; App.save('home'); App.rerender(); });
 
+  // Items from documents you gave me (approved in the Inbox), plus a total rewards estimate.
+  const flyerPanel = (g, steps) => {
+    const S = App.S, fs = Object.values(S.facts).filter(f => f.page === 'vanurse' && f.status === 'approved' && f.kind === 'note');
+    const fehb = +(App.fact('vanurse.fehbValue') || 0), pto = +(App.fact('vanurse.ptoDays') || 0), fers = +(App.fact('vanurse.fersPct') || 0);
+    const pay = steps[0], hr = pay / 2080;
+    const rows = [['Salary (step 1)', pay], ['Social Security paid by VA (6.2%)', pay * 0.062], ['Medicare paid by VA (1.45%)', pay * 0.0145], ['TSP: VA puts in up to 5%', pay * 0.05]];
+    if (fehb) rows.push(['Health insurance VA pays (flyer value)', fehb]);
+    if (fers) rows.push([`Pension: VA pays ${fers}% into FERS`, pay * fers / 100]);
+    if (pto) rows.push([`Paid time off (${pto} days × 8 hours)`, hr * 8 * pto]);
+    const total = rows.reduce((s, r) => s + r[1], 0);
+    return `<div class="panel"><h3>Total rewards for ${esc(g.name.split(' (')[0])}</h3>
+      <table class="simple">${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${money(r[1])}</td></tr>`).join('')}<tr><td><b>Estimated total a year</b></td><td><b>${money(total)}</b></td></tr></table>
+      <p class="small muted">${fehb || pto || fers ? 'Lines from the Minneapolis VA Total Rewards flyer are included because you approved them.' : 'Approve the flyer items in the Inbox to add health insurance, pension and paid time off to this total.'} You may skip FEHB and use TRICARE, which would drop the health insurance line.</p>
+      ${fs.length ? `<h3>From your documents</h3>${fs.map(f => `<div class="benefit"><b>${esc(f.label)}</b><p>${esc(f.value)}</p>${f.note ? `<p class="small muted">${esc(f.note)}</p>` : ''}<p class="small muted">Source: ${esc(f.source)}</p></div>`).join('')}` : ''}</div>`;
+  };
+
   // ---------- VA nurse ----------
   let grade = 'N1';
   App.page({ id: 'vanurse', title: 'VA nurse (Chapter 38)', icon: '🏥', group: 'Jobs', tone: 'school', blurb: 'Minneapolis VA nurse pay in plain words, and every benefit with how to get the most from it.', render(el) {
@@ -61,6 +77,7 @@
         <table class="simple steps"><thead><tr><th>Step</th><th>Year</th><th>Hour</th><th>With nights (+10%)</th><th>With weekends (+25%)</th></tr></thead><tbody>
         ${steps.map((p, i) => `<tr><td>${i + 1}</td><td><b>${money(p)}</b></td><td>${money(p / 2080, 2)}</td><td>${money(p * 1.1)}</td><td>${money(p * 1.25)}</td></tr>`).join('')}</tbody></table>
         <p class="small muted">The "with" columns show what a year would pay if every shift had that extra. Most nurses land somewhere in between. Source: <a href="${esc(V.source.split(' ')[0])}" target="_blank" rel="noopener">VA nurse locality pay schedule</a>.</p></div>
+      ${flyerPanel(g, steps)}
       ${groups.map(gr => `<div class="panel"><h3>${esc(gr)}</h3>${REF.vaNurseBenefits.filter(b => b.g === gr).map(b => `
         <div class="benefit"><b>${esc(b.t)}</b><p>${esc(b.what)}</p><p class="foryou school"><b>Make the most of it:</b> ${esc(b.max)}</p></div>`).join('')}</div>`).join('')}
       <div class="panel"><h3>Open VA nurse jobs in Minnesota right now</h3>${jobList(REF.usajobs.jobs.filter(j => j.st === 'MN' && /VHA|Veterans/.test(j.ag)), 30)}</div>`;

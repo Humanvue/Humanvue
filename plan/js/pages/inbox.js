@@ -5,6 +5,7 @@
 
   App.fmtValue = (f) => {
     const v = f.value;
+    if (f.kind === 'note') return esc(v);
     if (f.kind === 'condition') return `${esc(v.name)} — ${v.pct}%${v.dc ? ` (DC ${esc(v.dc)})` : ''}${v.limb ? ' · ' + ({ la: 'left arm', ra: 'right arm', ll: 'left leg', rl: 'right leg' }[v.limb]) : ''}`;
     if (f.unit === '$') return money(+v, 2);
     if (f.unit === '$/mo') return money(+v, 2) + ' a month';
