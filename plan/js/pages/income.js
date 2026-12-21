@@ -19,13 +19,13 @@
     const SH = 12, nDiff = +saved.civ.nDiff || 0, wDiff = +saved.civ.wDiff || 0;
     const vaBase = I.va.on ? g.start + g.step * (Math.max(1, Math.min(12, +I.va.step)) - 1) : 0;
     const vaHr = vaBase / 2080, vaWkHrs = Math.min(2080, (+I.va.wk || 0) * SH * 12);
-    const vaExtra = I.va.on ? (I.va.night ? vaHr * 0.10 * 2080 : 0) + vaHr * 0.25 * vaWkHrs : 0;
+    const vaN = I.va.on && I.va.night ? vaHr * 0.10 * 2080 : 0, vaW = I.va.on ? vaHr * 0.25 * vaWkHrs : 0, vaExtra = vaN + vaW;
     const vaNurseYr = vaBase + vaExtra;
     const civHrs = +I.civ.hrs * 52, civWkHrs = Math.min(civHrs, (+I.civ.wk || 0) * SH * 12);
-    const civExtra = I.civ.on ? (I.civ.night ? nDiff * civHrs : 0) + wDiff * civWkHrs : 0;
+    const civN = I.civ.on && I.civ.night ? nDiff * civHrs : 0, civW = I.civ.on ? wDiff * civWkHrs : 0, civExtra = civN + civW;
     const civYr = I.civ.on ? +I.civ.rate * civHrs + civExtra : 0;
     const pdHrs = +I.pd.hrs * 12, pdWkHrs = Math.min(pdHrs, (+I.pd.wk || 0) * SH * 12);
-    const pdExtra = I.pd.on ? (I.pd.night ? nDiff * pdHrs : 0) + wDiff * pdWkHrs : 0;
+    const pdN = I.pd.on && I.pd.night ? nDiff * pdHrs : 0, pdW = I.pd.on ? wDiff * pdWkHrs : 0, pdExtra = pdN + pdW;
     const pdYr = I.pd.on ? +I.pd.rate * pdHrs + pdExtra : 0;
     const wages = vaNurseYr + civYr + pdYr;
     const fedTaxable = Math.max(0, retMo * 12 + wages - REF.tax.fedStd);
@@ -35,17 +35,18 @@
     const fers = vaBase * 0.044; // extras don't count toward FERS or the TSP match
     const grossYr = retMo * 12 + vaMo * 12 + wages;
     const netYr = grossYr - fed - mn - fica - fers;
-    return { r, vaMo, retGross, retMo, offset, vaNurseYr, civYr, pdYr, wages, fed, mn, fica, fers, grossYr, netYr, g, I, vaBase, vaExtra, civExtra, pdExtra, tspMatch: vaBase * 0.05 };
+    return { r, vaMo, retGross, retMo, offset, vaNurseYr, civYr, pdYr, wages, fed, mn, fica, fers, grossYr, netYr, g, I, vaBase, vaExtra, civExtra, pdExtra, xs: { va: [vaN, vaW], civ: [civN, civW], pd: [pdN, pdW] }, tspMatch: vaBase * 0.05 };
   };
 
   App.page({ id: 'income', title: 'Income', icon: '💵', group: 'Money', tone: 'money', blurb: 'Retired pay and VA pay are the base. Switch on nursing jobs to see what each adds.', render(el) {
+    const xtra = ([n, w]) => (n ? ` + ${money(n)} nights` : '') + (w ? ` + ${money(w)} weekends` : '');
     const M = App.incomeModel(), I = M.I, IV = App.v('income', { per: 'year' }), dv = IV.per === 'month' ? 12 : 1;
     const lines = [
       ['mil', 'Army retired pay', M.retMo * 12, M.offset ? `after the VA waiver of ${money(M.offset, 2)} a month (under 50%)` : 'before tax'],
       ['va', `VA disability pay at ${M.r}%`, M.vaMo * 12, 'tax free'],
-      ['school', 'VA nurse (Minneapolis)', M.vaNurseYr, I.va.on ? `${M.g.name}, step ${I.va.step}${M.vaExtra ? ` + ${money(M.vaExtra)} nights/weekends` : ''}` : 'off'],
-      ['school', 'Civilian nurse', M.civYr, I.civ.on ? `${money(+I.civ.rate)} an hour × ${I.civ.hrs} hours a week${M.civExtra ? ` + ${money(M.civExtra)} nights/weekends` : ''}` : 'off'],
-      ['school', 'Per diem shifts', M.pdYr, I.pd.on ? `${money(+I.pd.rate)} an hour × ${I.pd.hrs} hours a month${M.pdExtra ? ` + ${money(M.pdExtra)} nights/weekends` : ''}` : 'off']
+      ['school', 'VA nurse (Minneapolis)', M.vaNurseYr, I.va.on ? `${M.g.name}, step ${I.va.step}${xtra(M.xs.va)}` : 'off'],
+      ['school', 'Civilian nurse', M.civYr, I.civ.on ? `${money(+I.civ.rate)} an hour × ${I.civ.hrs} hours a week${xtra(M.xs.civ)}` : 'off'],
+      ['school', 'Per diem shifts', M.pdYr, I.pd.on ? `${money(+I.pd.rate)} an hour × ${I.pd.hrs} hours a month${xtra(M.xs.pd)}` : 'off']
     ];
     const max = Math.max(...lines.map(l => l[2]), 1);
     el.innerHTML = `
