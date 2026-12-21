@@ -45,11 +45,36 @@
       </div></details>`;
   };
 
+  // What-if chart: what each condition adds, with page-only switches to leave some out.
+  function whatIfPanel(conds, R) {
+    const V = App.v('rating', { off: {} });
+    const rated = conds.filter(c => +c.pct > 0).sort((a, b) => b.pct - a.pct);
+    if (rated.length < 2) return { html: '', bind() {} };
+    const on = rated.filter(c => !V.off[c.id]);
+    const W = App.combined(on);
+    const adds = rated.map(c => { const others = on.filter(x => x.id !== c.id); const withIt = V.off[c.id] ? App.combined(others.concat([c])).exact : W.exact; return withIt - App.combined(others).exact; });
+    return {
+      html: `<div class="panel"><div class="row wrap"><h3 class="grow">What each condition adds</h3>
+        <div class="whatif"><span class="eyebrow">With the ones ticked</span> <b class="big-inline">${W.rounded}%</b> <span class="small muted">${money2(App.vaPay(W.rounded))} a month${W.rounded !== R.rounded ? ` (${W.rounded > R.rounded ? '+' : ''}${money2(App.vaPay(W.rounded) - App.vaPay(R.rounded))})` : ''}</span></div></div>
+        <div class="chart-box" style="height:${Math.max(180, rated.length * 34 + 60)}px"><canvas id="wic"></canvas></div>
+        <div class="row wrap slicer"><span class="small muted">Untick to see the rating without it (this page only):</span>${rated.map(c => `<label class="tick"><input type="checkbox" data-wi="${c.id}" ${V.off[c.id] ? '' : 'checked'}> ${esc(c.name.split(' (')[0].slice(0, 28))}</label>`).join('')}</div>
+        <p class="small muted">Purple is the rating VA would give that condition. Green is how much it raises your exact combined value with the others you have ticked. Because VA math works on what's left, each extra condition adds less.</p></div>`,
+      bind(el) {
+        el.querySelectorAll('[data-wi]').forEach(c => c.onchange = () => { V.off[c.dataset.wi] = !c.checked; App.rerender(); });
+        App.chart(App.$('#wic', el), { type: 'bar', data: { labels: rated.map(c => c.name.split(' (')[0].slice(0, 34)), datasets: [
+          { label: 'Its rating', data: rated.map(c => +c.pct), backgroundColor: rated.map(c => V.off[c.id] ? '#cfc6e0' : App.C.va) },
+          { label: 'Adds to combined', data: adds.map(a => Math.round(a)), backgroundColor: rated.map(c => V.off[c.id] ? '#cfe3d3' : App.C.ok) }] },
+          options: { indexAxis: 'y', scales: { x: { max: 100, ticks: { callback: (v) => v + '%' } }, y: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.x}%` } } } } });
+      }
+    };
+  }
+
   let query = '';
   App.page({ id: 'rating', title: 'VA rating', icon: '🎖', group: 'VA', tone: 'va', blurb: 'Your conditions and combined rating on top. Below, every condition VA can rate, grouped by body system, with what each percentage requires.', render(el) {
     const S = App.S, R = App.combined(S.conds);
     const jump = (location.hash.match(/dc=(\d{4})/) || [])[1];
     const rated = S.conds.filter(c => +c.pct > 0).map(c => +c.pct).sort((a, b) => b - a);
+    const whatIf = whatIfPanel(S.conds, R);
     el.innerHTML = `
       <div class="panel calc">
         <div class="calc-top">
@@ -70,6 +95,7 @@
         <p class="small muted">Estimates only. VA decides after your C&P exams. Your VSO or Wounded Warrior Project rep is the final check.</p>
       </div>
 
+      ${whatIf.html}
       <div class="panel">
         <div class="row wrap"><h3 class="grow">Every ratable condition</h3><input id="q" type="search" placeholder="Search: knee, 5257, sleep apnea…" value="${esc(query)}"></div>
         <p class="small muted">${index().list.length} diagnostic codes from 38 CFR Part 4, current as of ${REF.cfrInfo.asOf}. Tap a body system, then a condition, to see what each percentage needs.</p>
@@ -80,6 +106,7 @@
         }).join('')}</div>
       </div>`;
 
+    whatIf.bind(el);
     const fillSys = (d) => {
       const body = d.querySelector('.sys-body'); if (body.dataset.done) return; body.dataset.done = 1;
       const si = +d.dataset.si;

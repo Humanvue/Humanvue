@@ -31,7 +31,7 @@ REF.benefits = [
   { cat: 'rating', title: 'Dental care', what:
     'VA covers full dental care at 100% (or for some specific dental conditions). TRICARE Retiree Dental is a separate paid plan.',
     fit: (r) => r >= 100 ? 'At 100% you get full VA dental care.' : `At ${r}% plan on TRICARE Retiree Dental or a civilian employer dental plan.`,
-    how: 'Compare costs on the Insurance page (coming in Wave 3).', link: 'https://www.va.gov/health-care/about-va-health-benefits/dental-care/' },
+    how: 'Compare costs on the Insurance page.', link: 'https://www.va.gov/health-care/about-va-health-benefits/dental-care/' },
 
   // ---------------- Education ----------------
   { cat: 'education', title: 'GI Bill status', what:
@@ -50,7 +50,7 @@ REF.benefits = [
   { cat: 'education', title: 'VA nursing scholarships (HPSP and EISP)', what:
     'VA HPSP pays tuition for nursing degrees in return for working at a VA. EISP pays VA employees up to a set amount for degrees like the DNP.',
     fit: () => 'If you become a VA nurse first, EISP can pay a large share of the DNP.',
-    how: 'Covered in detail on the VA nurse page (Wave 2).', link: 'https://www.va.gov/OAA/' },
+    how: 'Covered in detail on the VA nurse page.', link: 'https://www.va.gov/OAA/' },
 
   // ---------------- Employment ----------------
   { cat: 'employment', title: 'Federal veterans preference', what:
@@ -60,7 +60,7 @@ REF.benefits = [
     link: 'https://www.fedshirevets.gov/' },
   { cat: 'employment', title: 'VA nurse jobs (Title 38)', what:
     'VA nurses are hired under Title 38, which uses its own pay scale and a nurse board for grade and step. Military time can count toward leave.',
-    fit: () => 'The VA nurse page (Wave 2) breaks down Minneapolis pay and benefits.', how: 'USAJobs, series 0610.',
+    fit: () => 'The VA nurse page breaks down Minneapolis pay and benefits.', how: 'USAJobs, series 0610.',
     link: 'https://www.vacareers.va.gov/careers/nurses/' },
   { cat: 'employment', title: 'Military time buy-back for a federal pension', what:
     'If you work for the VA, you can pay a small deposit (3% of military base pay) to add active-duty time to your FERS pension. Time used for your military retirement usually cannot count twice unless you waive retired pay.',
@@ -79,12 +79,12 @@ REF.benefits = [
   { cat: 'home', title: 'Minnesota disabled veteran property tax break', what:
     'Minnesota takes $150,000 off your home\'s taxable value at 70% or higher, and $300,000 at 100% permanent and total.',
     fit: (r) => r >= 70 ? `At ${r}% this cuts about $150,000 from your home's value for taxes.` : `At ${r}% you do not qualify yet. It starts at 70%.`,
-    how: 'Apply with Dakota County by July 1 for taxes the next year.', link: 'https://www.revenue.state.mn.us/disabled-veterans-market-value-exclusion' },
+    how: 'Apply to the Dakota County assessor by December 31 for taxes the next year. Bring your VA rating letter.', link: 'https://www.revenue.state.mn.us/market-value-exclusion-veterans-disability' },
 
   // ---------------- Insurance ----------------
   { cat: 'insurance', title: 'VA life insurance (VALife)', what:
     'Any veteran with a service-connected rating (even 0%) and age 80 or younger can buy up to $40,000 of whole life with no health questions. Full coverage starts after 2 years.',
-    fit: () => 'Compare it with VGLI and term life on the Insurance page (Wave 3).', how: 'Apply online on VA.gov.',
+    fit: () => 'Compare it with VGLI and term life on the Insurance page.', how: 'Apply online on VA.gov.',
     link: 'https://www.va.gov/life-insurance/options-eligibility/valife/' },
   { cat: 'insurance', title: 'VGLI (keeps your SGLI)', what:
     'Turns SGLI into civilian coverage. No health questions if you apply within 240 days of retiring.',
@@ -144,5 +144,5 @@ REF.stateRetTax = { asOf: '2026-12-20', source: 'State revenue department websit
   GA:'partial', HI:'full', ID:'partial', IL:'full', IN:'full', IA:'full', KS:'full', KY:'partial', LA:'full', ME:'full',
   MD:'partial', MA:'full', MI:'full', MN:'full', MS:'full', MO:'full', MT:'partial', NE:'full', NV:'none', NH:'none',
   NJ:'full', NM:'partial', NY:'full', NC:'full', ND:'full', OH:'full', OK:'full', OR:'partial', PA:'full', RI:'full',
-  SC:'full', SD:'none', TN:'none', TX:'none', UT:'partial', VT:'partial', VA:'partial', WA:'none', WV:'full', WI:'full', WY:'none' } };
+  SC:'full', SD:'none', TN:'none', TX:'none', UT:'full', VT:'partial', VA:'partial', WA:'none', WV:'full', WI:'full', WY:'none' } };
 REF.stateNames = { AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming' };

@@ -92,15 +92,21 @@
   const gLink = (e) => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${e.date.replace(/-/g, '')}/${addDays(e.end || e.date, 1).replace(/-/g, '')}`;
 
   let view = null, msg = '', ocrText = '';
-  App.page({ id: 'calendar', title: 'Calendar', icon: '📅', group: 'Schedule', tone: 'mil', blurb: 'Green is military, blue is school. Read dates from your files, approve them, then send them to your phone.', render(el) {
+  App.page({ id: 'calendar', title: 'Calendar', icon: '📅', group: 'Schedule', tone: 'mil', noJump: true, blurb: 'Green is military, blue is school. Read dates from your files, approve them, then send them to your phone.', render(el) {
     const S = App.S, C = S.cal;
     const pend = Object.values(S.facts).filter(f => f.kind === 'event' && f.status === 'pending').sort((a, b) => a.value.date.localeCompare(b.value.date));
     if (!view) { const t = new Date(); view = { y: t.getFullYear(), m: t.getMonth() }; }
     const first = new Date(view.y, view.m, 1), start = new Date(first); start.setDate(1 - first.getDay());
-    const evOn = (s) => C.events.filter(e => e.date <= s && (e.end || e.date) >= s);
+    const KV = App.v('calendar', { type: 'all' });
+    const shown = C.events.filter(e => KV.type === 'all' || e.type === KV.type);
+    const evOn = (s) => shown.filter(e => e.date <= s && (e.end || e.date) >= s);
+    // Days of each kind per month, for the next 10 months.
+    const months = Array.from({ length: 10 }, (_, i) => new Date(new Date().getFullYear(), new Date().getMonth() + i, 1));
+    const daysIn = (type, m) => { let n = 0; const y = m.getFullYear(), mo = m.getMonth(), last = new Date(y, mo + 1, 0).getDate();
+      for (let d = 1; d <= last; d++) { const s = iso(new Date(y, mo, d, 12)); if (C.events.some(e => e.type === type && e.date <= s && (e.end || e.date) >= s)) n++; } return n; };
     const ret = App.fact('ret.date');
     const cells = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
-    const upcoming = C.events.filter(e => (e.end || e.date) >= iso(new Date())).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 12);
+    const upcoming = shown.filter(e => (e.end || e.date) >= iso(new Date())).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 12);
     el.innerHTML = `
       <div class="panel"><h3>Add dates</h3>
         <div class="row wrap">
@@ -116,6 +122,9 @@
       ${pend.length ? `<div class="panel callout warn"><div class="row wrap"><h3 class="grow">${pend.length} dates waiting for your OK</h3><button class="btn ok" id="pall">✓ Approve all ${pend.length} after reading them</button></div>
         <table class="simple"><tbody>${pend.map(f => `<tr><td><span class="chip ${f.value.type}">${f.value.type === 'mil' ? 'Military' : f.value.type === 'school' ? 'School' : 'Other'}</span></td><td>${fmtDate(f.value.date + 'T12:00:00')}${f.value.end !== f.value.date ? ' – ' + fmtDate(f.value.end + 'T12:00:00') : ''}</td><td>${esc(f.value.title)}<div class="small muted">${esc(f.source)}</div></td>
           <td class="row"><select data-type="${esc(f.key)}">${['mil', 'school', 'other'].map(t => `<option value="${t}" ${f.value.type === t ? 'selected' : ''}>${{ mil: 'Military', school: 'School', other: 'Other' }[t]}</option>`).join('')}</select><button class="btn ok sm" data-ok="${esc(f.key)}">✓</button><button class="btn bad sm" data-no="${esc(f.key)}">✗</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${C.events.length ? `<div class="panel"><div class="row wrap"><h3 class="grow">Busy days by month</h3>${App.seg('type', [['all', 'Everything'], ['mil', 'Military'], ['school', 'School']], KV.type)}</div>
+        <div class="chart-box"><canvas id="calc"></canvas></div>
+        <p class="small muted">How many days each month have something planned. The buttons also filter the month view and the list below (this page only). Tap a bar to open that month.</p></div>` : ''}
       <div class="panel">
         <div class="row"><button class="btn sm" id="prev">‹</button><h3 class="grow" style="text-align:center;margin:0">${first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3><button class="btn sm" id="today">Today</button><button class="btn sm" id="next">›</button></div>
         <div class="cal-grid">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="cal-h">${d}</div>`).join('')}
@@ -132,6 +141,12 @@
           <p class="small muted">A live subscribe link would have to be public, so your dates stay private and go by file instead. I can also put approved dates straight into your Google calendar when you ask in chat.</p></div>
       </div>`;
     const $ = (s) => App.$(s, el), rer = () => App.rerender();
+    App.bindSeg(el, 'calendar');
+    if (C.events.length) App.chart($('#calc'), { type: 'bar', data: { labels: months.map(m => m.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })), datasets: [
+      { label: 'Military', data: months.map(m => daysIn('mil', m)), backgroundColor: App.C.mil, hidden: KV.type === 'school' },
+      { label: 'School', data: months.map(m => daysIn('school', m)), backgroundColor: App.C.school, hidden: KV.type === 'mil' }] },
+      options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { precision: 0 }, title: { display: true, text: 'days' } } },
+        onClick: (e, els) => { if (!els.length) return; const m = months[els[0].index]; view = { y: m.getFullYear(), m: m.getMonth() }; rer(); } } });
     $('#prev').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } rer(); };
     $('#next').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } rer(); };
     $('#today').onclick = () => { view = null; rer(); };

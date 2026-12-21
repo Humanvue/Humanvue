@@ -1,4 +1,4 @@
-// Wave 2: VA nurse (Chapter 38), nurse jobs nationwide, civilian nurse jobs.
+// VA nurse (Chapter 38), nurse jobs nationwide, civilian nurse jobs.
 (function () {
   const { esc, money, fmtDate } = App;
   const HOME_COL = () => (REF.col.metros['Minneapolis-St. Paul-Bloomington, MN-WI'] || { all: 100 }).all;
@@ -64,6 +64,7 @@
     const V = REF.vaNurse, g = V.grades.find(x => x.id === grade);
     const steps = Array.from({ length: V.steps }, (_, i) => g.start + g.step * i);
     const groups = [...new Set(REF.vaNurseBenefits.map(b => b.g))];
+    const NV = App.v('vanurse', { grp: 'RN', x: 'base' });
     el.innerHTML = `
       <div class="panel"><h3>How VA nurse pay works</h3>
         <ul class="clean">
@@ -77,11 +78,20 @@
         <table class="simple steps"><thead><tr><th>Step</th><th>Year</th><th>Hour</th><th>With nights (+10%)</th><th>With weekends (+25%)</th></tr></thead><tbody>
         ${steps.map((p, i) => `<tr><td>${i + 1}</td><td><b>${money(p)}</b></td><td>${money(p / 2080, 2)}</td><td>${money(p * 1.1)}</td><td>${money(p * 1.25)}</td></tr>`).join('')}</tbody></table>
         <p class="small muted">The "with" columns show what a year would pay if every shift had that extra. Most nurses land somewhere in between. Source: <a href="${esc(V.source.split(' ')[0])}" target="_blank" rel="noopener">VA nurse locality pay schedule</a>.</p></div>
+      <div class="panel"><h3>Pay as you move up</h3>
+        <div class="row wrap slicer"><span class="small muted">This chart only:</span>${App.seg('grp', [['RN', 'RN grades'], ['APRN', 'NP grades'], ['all', 'All grades']], NV.grp)}${App.seg('x', [['base', 'Base pay'], ['night', 'All nights +10%'], ['wknd', 'All weekends +25%']], NV.x)}</div>
+        <div class="chart-box tall"><canvas id="vnc"></canvas></div>
+        <p class="small muted">Each line is one grade across its 12 steps. Steps come about every 1 to 3 years, and the whole table also gets the yearly federal raise, which isn't shown.</p></div>
       ${flyerPanel(g, steps)}
       ${groups.map(gr => `<div class="panel"><h3>${esc(gr)}</h3>${REF.vaNurseBenefits.filter(b => b.g === gr).map(b => `
         <div class="benefit"><b>${esc(b.t)}</b><p>${esc(b.what)}</p><p class="foryou school"><b>Make the most of it:</b> ${esc(b.max)}</p></div>`).join('')}</div>`).join('')}
       <div class="panel"><h3>Open VA nurse jobs in Minnesota right now</h3>${jobList(REF.usajobs.jobs.filter(j => j.st === 'MN' && /VHA|Veterans/.test(j.ag)), 30)}</div>`;
     el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { grade = b.dataset.g; App.rerender(); });
+    App.bindSeg(el, 'vanurse');
+    const mult = { base: 1, night: 1.1, wknd: 1.25 }[NV.x], shown = V.grades.filter(x => NV.grp === 'all' || x.group === NV.grp);
+    const gc = { N1: App.C.school, N2: '#5b8fd6', N3: '#1b3f73', A1: App.C.va, A2: '#9a7bd0', A3: '#45297a' };
+    App.chart(App.$('#vnc', el), { type: 'line', data: { labels: Array.from({ length: V.steps }, (_, i) => 'Step ' + (i + 1)), datasets: shown.map(x => ({ label: x.name.split(' (')[0], data: Array.from({ length: V.steps }, (_, i) => (x.start + x.step * i) * mult), borderColor: gc[x.id], backgroundColor: gc[x.id], borderWidth: x.id === grade ? 4 : 2, pointRadius: x.id === grade ? 3 : 0 })) },
+      options: { interaction: { mode: 'index', intersect: false }, scales: { y: { ticks: { callback: App.moneyTick } }, x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.y)} a year` } } } } });
   } });
 
   // ---------- shared job row ----------
@@ -102,15 +112,17 @@
 
   // ---------- Nationwide ----------
   const F = { q: '', st: '', tag: '', sort: 'adj', hideLead: true, limit: 60 };
-  App.page({ id: 'usajobs', title: 'Nurse jobs nationwide', icon: '🗺', group: 'Jobs', tone: 'school', blurb: 'Every open federal nurse job on USAJobs, with locality pay, cost of living, and what home on 2+ acres you could afford there.', render(el) {
+  App.page({ id: 'usajobs', title: 'Nurse jobs nationwide', icon: '🗺', group: 'Jobs', tone: 'school', noJump: true, blurb: 'Every open federal nurse job on USAJobs, with locality pay, cost of living, and what home on 2+ acres you could afford there.', render(el) {
     const all = REF.usajobs.jobs;
     let jobs = all.filter(j => (!F.st || j.st === F.st) && (!F.tag || j.tags.includes(F.tag)) && (!F.hideLead || !j.tags.includes('lead')) &&
       (!F.q || (j.t + ' ' + j.ag + ' ' + j.loc + ' ' + j.sub).toLowerCase().includes(F.q.toLowerCase())));
     const sorters = { adj: (a, b) => (adj(b) || 0) - (adj(a) || 0), pay: (a, b) => b.min - a.min, close: (a, b) => a.close.localeCompare(b.close), new: (a, b) => b.open.localeCompare(a.open) };
     jobs.sort(sorters[F.sort]);
     // State summary
+    const UV = App.v('usajobs', { tab: 'states', kind: 'rn', chart: 'scatter' });
+    const kindOk = (j) => UV.kind === 'rn' ? !j.tags.includes('np') && !j.tags.includes('lead') : j.tags.includes(UV.kind);
     const byState = {};
-    all.forEach(j => { if (!j.st || j.min < 1000 || j.tags.includes('np') || j.tags.includes('lead')) return; (byState[j.st] = byState[j.st] || []).push(j); });
+    all.forEach(j => { if (!j.st || j.min < 1000 || !kindOk(j)) return; (byState[j.st] = byState[j.st] || []).push(j); });
     const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
     const states = Object.entries(byState).map(([st, js]) => {
       const c = (REF.col.states[REF.stateNames[st]] || {}).all || 100, pay = med(js.map(j => j.min));
@@ -119,15 +131,21 @@
     }).sort((a, b) => b.adj - a.adj);
     const sel = F.st && states.find(s => s.st === F.st);
     const taxLbl = { full: 'not taxed', none: 'no income tax', partial: 'partly taxed', taxed: 'taxed' };
+    const kindName = { rn: 'staff RN', newgrad: 'new grad friendly', psych: 'psych / mental health', np: 'nurse practitioner' }[UV.kind];
     el.innerHTML = `
-      ${budgetPanel(el, 'Each state below swaps in a typical staff RN salary there and that state\'s property tax rate.')}
-      <div class="panel"><h3>Staff RN pay by state</h3>
+      <div class="tabs">${App.seg('tab', [['states', '📊 Pay by state'], ['jobs', '🔎 Open jobs (' + all.length + ')'], ['budget', '🏡 Home budget'], ['locality', '📍 Locality pay']], UV.tab)}</div>
+      <div ${UV.tab === 'budget' ? '' : 'hidden'}>${budgetPanel(el, 'The Pay by state tab swaps in a typical staff RN salary for each state and that state\'s property tax rate.')}</div>
+      <div class="panel" ${UV.tab === 'states' ? '' : 'hidden'}><div class="row wrap"><h3 class="grow">Pay and cost of living by state</h3>${App.seg('chart', [['scatter', 'Pay vs cost of living'], ['bar', 'Top 15 by buying power']], UV.chart)}</div>
+        <div class="row wrap slicer"><span class="small muted">Job type (this tab only):</span>${App.seg('kind', [['rn', 'Staff RN'], ['newgrad', 'New grad'], ['psych', 'Psych'], ['np', 'NP']], UV.kind)}</div>
+        <div class="chart-box tall"><canvas id="usc"></canvas></div>
+        <p class="small muted">${UV.chart === 'scatter' ? 'Each dot is a state: further right costs more to live, higher pays more. Up and to the left is the sweet spot. Green is Minnesota. Tap a dot to see that state\'s jobs.' : 'Median starting pay turned into Twin Cities dollars, so you can compare what the pay buys.'} ${states.length} states have open ${esc(kindName)} jobs.</p></div>
+      <div class="panel" ${UV.tab === 'states' ? '' : 'hidden'}><h3>${esc(kindName[0].toUpperCase() + kindName.slice(1))} pay by state</h3>
         <p class="small muted">Median starting pay of open staff RN jobs (no NP or leader jobs). "Twin Cities dollars" adjusts for cost of living, so you can compare buying power. Tap a state to filter the jobs.</p>
         <div class="table-wrap"><table class="simple sortable"><thead><tr><th>State</th><th>Jobs</th><th>Median start</th><th>Cost of living</th><th>In Twin Cities dollars</th><th>Retired pay tax</th><th>2+ acre budget</th></tr></thead><tbody>
           ${states.map(s => `<tr class="${s.st === 'MN' ? 'home' : ''} ${s.st === F.st ? 'sel' : ''}" data-st="${s.st}"><td><b>${s.st}</b> ${esc(REF.stateNames[s.st])}</td><td>${s.n}</td><td>${money(s.pay)}</td><td>${s.col.toFixed(1)}</td><td><b>${money(s.adj)}</b></td><td>${esc(taxLbl[s.tax] || '?')}</td><td><a href="${realtor(s.city, s.st, s.price)}" target="_blank" rel="noopener">${money(s.price)} ↗</a></td></tr>`).join('')}
         </tbody></table></div>
         <p class="small muted">Cost of living: ${esc(REF.col.title)}. Retired pay tax: see Veteran benefits. Budget links open Realtor.com homes on 2+ acres within 25 miles, up to that price.</p></div>
-      <div class="panel">
+      <div class="panel" ${UV.tab === 'jobs' ? '' : 'hidden'}>
         <div class="row wrap filters">
           <input type="search" id="jq" placeholder="Search title, agency, city" value="${esc(F.q)}">
           <select id="jst"><option value="">All states</option>${Object.keys(REF.stateNames).map(s => `<option ${s === F.st ? 'selected' : ''} value="${s}">${s} ${esc(REF.stateNames[s])}</option>`).join('')}</select>
@@ -140,7 +158,7 @@
         ${jobList(jobs, F.limit)}
         ${jobs.length > F.limit ? '<button class="btn" id="more">Show more</button>' : ''}
       </div>
-      <div class="panel"><h3>Federal locality pay (General Schedule jobs)</h3>
+      <div class="panel" ${UV.tab === 'locality' ? '' : 'hidden'}><h3>Federal locality pay (General Schedule jobs)</h3>
         <p class="small muted">GS nurse jobs (DHA, IHS, prisons) add this much to base pay. VA nurses use their own local tables instead, which are already in the posted pay.</p>
         <div class="loc-grid">${REF.locality.areas.slice().sort((a, b) => b.pct - a.pct).map(a => `<div class="loc ${/Minneapolis/.test(a.name) ? 'home' : ''}"><span>${esc(a.name)}</span><b>${a.pct}%</b></div>`).join('')}</div></div>`;
     bindBudget(el);
@@ -151,19 +169,34 @@
     App.$('#jsort', el).onchange = (e) => { F.sort = e.target.value; re(); };
     App.$('#jlead', el).onchange = (e) => { F.hideLead = e.target.checked; re(); };
     const m = App.$('#more', el); if (m) m.onclick = () => { F.limit += 60; re(); };
-    el.querySelectorAll('tr[data-st]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('a')) return; F.st = F.st === tr.dataset.st ? '' : tr.dataset.st; re(); });
+    el.querySelectorAll('tr[data-st]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('a')) return; F.st = F.st === tr.dataset.st ? '' : tr.dataset.st; UV.tab = 'jobs'; re(); });
+    App.bindSeg(el, 'usajobs');
+    if (UV.tab === 'states' && states.length) {
+      const pick = (st) => { F.st = st; F.tag = UV.kind === 'rn' ? '' : UV.kind; UV.tab = 'jobs'; re(); };
+      if (UV.chart === 'scatter') {
+        App.chart(App.$('#usc', el), { type: 'scatter', data: { datasets: [{ label: 'States', data: states.map(s => ({ x: s.col, y: s.pay, st: s.st, n: s.n })), pointRadius: states.map(s => Math.min(14, 4 + Math.sqrt(s.n) * 1.5)), backgroundColor: states.map(s => s.st === 'MN' ? App.C.mil : App.C.school + 'aa') }] },
+          options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => { const d = c.raw; return `${REF.stateNames[d.st]}: ${money(d.y)} start, cost of living ${d.x.toFixed(1)}, ${d.n} jobs`; } } } },
+            scales: { x: { title: { display: true, text: 'Cost of living (U.S. = 100)' } }, y: { title: { display: true, text: 'Median starting pay' }, ticks: { callback: App.moneyTick } } },
+            onClick: (e, els) => { if (els.length) pick(states[els[0].index].st); } } });
+      } else {
+        const top = states.slice(0, 15);
+        App.chart(App.$('#usc', el), { type: 'bar', data: { labels: top.map(s => s.st), datasets: [{ label: 'In Twin Cities dollars', data: top.map(s => s.adj), backgroundColor: top.map(s => s.st === 'MN' ? App.C.mil : App.C.school) }, { label: 'Posted pay', data: top.map(s => s.pay), backgroundColor: '#b9cbe6' }] },
+          options: { interaction: { mode: 'index', intersect: false }, scales: { y: { ticks: { callback: App.moneyTick } }, x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { title: (it) => REF.stateNames[top[it[0].dataIndex].st], label: (c) => `${c.dataset.label}: ${money(c.parsed.y)}` } } },
+            onClick: (e, els) => { if (els.length) pick(top[els[0].index].st); } } });
+      }
+    }
   } });
 
   // ---------- Civilian ----------
   App.page({ id: 'civjobs', title: 'Civilian nurse jobs', icon: '🩺', group: 'Jobs', tone: 'school', blurb: 'Twin Cities metro and Mayo Clinic Rochester: who is union, what they pay, their benefits, and per diem options for a new RN.', render(el) {
-    const L = REF.civEmployers.list;
+    const CJ = App.v('civjobs', { area: '', union: '', unit: 'hour' });
+    const isUnion = (e) => e.union === 'MNA';
+    const L = REF.civEmployers.list.filter(e => (!CJ.area || e.area === CJ.area) && (!CJ.union || (CJ.union === 'yes') === isUnion(e)));
     const ranged = L.filter(e => e.payLo);
-    const maxHi = Math.max(...ranged.map(e => e.payHi));
     el.innerHTML = `
-      <div class="panel"><h3>Pay ranges side by side (per hour)</h3>
-        ${ranged.map(e => `<div class="range-row"><div class="bar-label"><b>${esc(e.n.split(' (')[0])}</b><div class="small muted">${esc(e.union)}</div></div>
-          <div class="range"><span class="rfill" style="left:${(e.payLo / maxHi * 100).toFixed(1)}%;width:${((e.payHi - e.payLo) / maxHi * 100).toFixed(1)}%"></span>${e.newgrad ? `<span class="rdot" style="left:${(e.newgrad / maxHi * 100).toFixed(1)}%" title="New grad start"></span>` : ''}</div>
-          <div class="bar-val small">${money(e.payLo, 2)}–${money(e.payHi, 2)}</div></div>`).join('')}
+      <div class="panel"><h3>Pay ranges side by side</h3>
+        <div class="row wrap slicer"><span class="small muted">This page only:</span>${App.seg('area', [['', 'All areas'], ['Twin Cities', 'Twin Cities'], ['Rochester', 'Rochester']], CJ.area)}${App.seg('union', [['', 'Union or not'], ['yes', 'Union'], ['no', 'Not union']], CJ.union)}${App.seg('unit', [['hour', 'Per hour'], ['year', 'Per year (36 hrs/wk)']], CJ.unit)}</div>
+        ${ranged.length ? '<div class="chart-box"><canvas id="cjc"></canvas></div>' : '<p class="muted">No employers with a posted range match these choices.</p>'}
         <p class="small muted">The dot marks a published new grad starting rate. At 36 hours a week, $46 an hour is about $86,000 a year before shift extras. MNA hospitals in the metro share one contract with 10% raises over 2025–2028.</p>
         <button class="btn sm" id="useAllina">Use Allina's new grad rate ($46.20) in my Income page</button></div>
       <div class="cards">${L.map(e => `<article class="panel bcard cat-employment">
@@ -177,6 +210,13 @@
         <table class="simple"><thead><tr><th>Where</th><th>How it works</th><th>New grads?</th></tr></thead><tbody>
         ${REF.perDiem.list.map(p => `<tr><td><a href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(p.n)}</b></a></td><td>${esc(p.how)}</td><td class="small">${esc(p.ng)}</td></tr>`).join('')}</tbody></table></div>
       <div class="panel"><h3>Open VA nurse jobs nearby</h3>${jobList(REF.usajobs.jobs.filter(j => j.st === 'MN' || (j.st === 'WI' && /Eau Claire|River Falls|Hudson/.test(j.loc))), 20)}</div>`;
+    App.bindSeg(el, 'civjobs');
+    const u = CJ.unit === 'year' ? 36 * 52 : 1, nm = (e) => e.n.split(' (')[0].replace(' Health Care System', ' VA');
+    if (ranged.length) App.chart(App.$('#cjc', el), { type: 'bar', data: { labels: ranged.map(nm), datasets: [
+      { label: 'Pay range', data: ranged.map(e => [e.payLo * u, e.payHi * u]), backgroundColor: ranged.map(e => isUnion(e) ? App.C.school : '#8fb0dd'), borderRadius: 6, barThickness: 18 },
+      { type: 'scatter', label: 'New grad start', data: ranged.map((e, i) => e.newgrad ? { x: e.newgrad * u, y: nm(e) } : null).filter(Boolean), backgroundColor: App.C.money, pointRadius: 7 }] },
+      options: { indexAxis: 'y', scales: { x: { ticks: { callback: (v) => u > 1 ? App.moneyTick(v) : '$' + v } }, y: { grid: { display: false } } },
+        plugins: { tooltip: { callbacks: { label: (c) => Array.isArray(c.raw) ? `${money(c.raw[0], u > 1 ? 0 : 2)} to ${money(c.raw[1], u > 1 ? 0 : 2)}` : `New grad: ${money(c.raw.x, u > 1 ? 0 : 2)}` } } } } });
     App.$('#useAllina', el).onclick = () => { const I = App.incomeModel().I; I.civ.rate = 46.20; I.civ.on = true; App.save('income'); App.go('income'); };
   } });
 })();

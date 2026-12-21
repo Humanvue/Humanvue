@@ -181,3 +181,36 @@ tr.best td { background: var(--ok-bg); }
 .cal-e.mil { background: var(--mil); color: #fff; } .cal-e.school { background: var(--school); color: #fff; }
 @media (max-width: 700px) { .cal-d { min-height: 56px; } .cal-e { font-size: .6rem; } }
 table.simple.left td { text-align: left !important; vertical-align: top; }
+
+/* Charts, slicers, tabs, jump links */
+.main { min-width: 0; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.grid3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; align-items: start; }
+.cards, .loc-grid, .state-grid, .checklist { min-width: 0; }
+.panel { min-width: 0; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.chart-box { position: relative; height: 260px; width: 100%; }
+.chart-box.tall { height: 320px; }
+.slicer { margin: .4rem 0 .6rem; gap: .4rem; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fff; }
+.seg button { border: 0; background: transparent; padding: .32rem .7rem; font: inherit; font-size: .85rem; cursor: pointer; color: var(--ink); border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--side); color: #fff; }
+.tabs { margin-bottom: 1rem; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: .4rem 0; }
+.tabs .seg button { padding: .5rem .9rem; font-size: .92rem; }
+nav.jump { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; margin: -.4rem 0 1rem; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: .45rem 0; border-bottom: 1px solid var(--line); }
+nav.jump a { font-size: .82rem; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: .15rem .6rem; color: var(--ink); white-space: nowrap; }
+nav.jump a:hover { border-color: var(--school); color: var(--school); }
+label.tick { font-size: .82rem; display: inline-flex; gap: .25rem; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: .15rem .5rem; }
+.whatif { display: flex; gap: .4rem; align-items: baseline; flex-wrap: wrap; }
+.dim { opacity: .5; }
+details > summary { cursor: pointer; }
+@media (max-width: 860px) {
+  .main { padding: 1rem .8rem 4rem; }
+  .chart-box { height: 230px; } .chart-box.tall { height: 280px; }
+  .seg button { padding: .3rem .5rem; font-size: .8rem; }
+  nav.jump, .tabs { top: 52px; }
+  table.simple { font-size: .85rem; }
+  .big { font-size: 1.6rem; }
+}

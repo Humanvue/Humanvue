@@ -76,6 +76,26 @@
   App.vaPay = (r) => (REF.vaComp.single[r] || 0);
   App.planRating = () => { const v = S.settings.planRating; return v === 'calc' ? App.combined(S.conds).rounded : +v; };
 
+  // ---------- charts and page-only slicers ----------
+  // Slicers live in App.view[pageId]: they change only that page and are not saved.
+  App.view = {};
+  App.v = (id, defaults) => (App.view[id] = Object.assign({}, defaults, App.view[id]));
+  App.C = { mil: '#3d7a35', school: '#2c66b0', va: '#6d47a8', money: '#a86c12', ok: '#2f7d4a', bad: '#b03a32', muted: '#66706a', line: '#e2e5e0',
+    cats: ['#a86c12', '#2c66b0', '#3d7a35', '#6d47a8', '#b03a32', '#1f8a8a', '#c2185b', '#5d6d7e', '#e0a64a', '#7cb342', '#8e6c8a', '#0277bd', '#9e9d24', '#6d4c41', '#00897b', '#5c6bc0', '#90a4ae'] };
+  App._charts = [];
+  App.chart = (canvas, cfg) => {
+    if (!window.Chart || !canvas) return null;
+    if (!App._chartInit) { App._chartInit = 1; Chart.defaults.font.family = getComputedStyle(document.documentElement).fontFamily; Chart.defaults.color = '#4a524d'; Chart.defaults.plugins.legend.labels.boxWidth = 12; Chart.defaults.maintainAspectRatio = false; }
+    const c = new Chart(canvas, cfg); App._charts.push(c); return c;
+  };
+  App.moneyTick = (v) => Math.abs(v) >= 1000 ? '$' + Math.round(v / 1000) + 'k' : '$' + Math.round(v);
+  // A row of buttons for a slicer. opts: [[value, label], ...]
+  App.seg = (name, opts, cur) => `<div class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
+  App.bindSeg = (el, page, fn) => el.querySelectorAll('[data-seg]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const k = g.dataset.seg, v = b.dataset.v, cur = App.view[page][k];
+    App.view[page][k] = typeof cur === 'number' ? +v : typeof cur === 'boolean' ? v === 'true' : v; (fn || App.rerender)();
+  }));
+
   // ---------- pages ----------
   App.pages = [];
   App.page = (p) => App.pages.push(p);
@@ -90,9 +110,21 @@
     document.title = p.title + ' · Kurt\'s Plan';
     main.className = 'main tone-' + (p.tone || 'none');
     main.innerHTML = `<header class="page-head"><div class="eyebrow">${esc(p.group || '')}</div><h1>${esc(p.title)}</h1>${p.blurb ? `<p class="muted">${p.blurb}</p>` : ''}</header><div id="page"></div>`;
-    try { p.render($('#page')); } catch (e) { console.error(e); $('#page').innerHTML = `<div class="panel bad">This page hit an error: ${esc(e.message)}</div>`; }
+    App._charts.forEach(c => c.destroy()); App._charts = [];
+    try { p.render($('#page')); App.jumpBar(p); } catch (e) { console.error(e); $('#page').innerHTML = `<div class="panel bad">This page hit an error: ${esc(e.message)}</div>`; }
     App.renderNav();
     window.scrollTo(0, 0);
+  };
+  // "Jump to" links for long pages.
+  App.jumpBar = (p) => {
+    if (p.noJump) return;
+    const hs = $$('#page > .panel > h3, #page > .panel > .row > h3, #page > .grid3 > .panel > h3').filter(h => h.offsetParent !== null);
+    if (hs.length < 4) return;
+    hs.forEach((h, i) => { h.id = h.id || 'sec-' + i; });
+    const bar = document.createElement('nav'); bar.className = 'jump';
+    bar.innerHTML = '<span class="small muted">Jump to:</span> ' + hs.map(h => `<a href="#" data-j="${h.id}">${esc(h.childNodes[0].textContent.trim().replace(/[:,]$/, ''))}</a>`).join('');
+    $('#page').prepend(bar);
+    bar.querySelectorAll('a').forEach(a => a.onclick = (e) => { e.preventDefault(); document.getElementById(a.dataset.j).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   };
   App.rerender = () => { const y = window.scrollY; App.render(); window.scrollTo(0, y); };
 

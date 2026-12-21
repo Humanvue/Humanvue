@@ -4,9 +4,11 @@
   const { esc, money } = App;
   const brk = (inc, table) => { let tax = 0, low = 0; for (const [top, rate] of table) { if (inc > low) tax += (Math.min(inc, top) - low) * rate; low = top; } return Math.max(0, tax); };
 
-  App.incomeModel = () => {
-    const S = App.S, I = S.income = Object.assign({ va: { on: false, grade: 'N1', step: 1 }, civ: { on: false, rate: 45, hrs: 36 }, pd: { on: false, rate: 55, hrs: 24 } }, S.income);
-    const r = App.planRating(), vaMo = App.vaPay(r);
+  // o (optional): { r: rating, on: { va, civ, pd } } tries a what-if without changing saved settings.
+  App.incomeModel = (o = {}) => {
+    const S = App.S, saved = S.income = Object.assign({ va: { on: false, grade: 'N1', step: 1 }, civ: { on: false, rate: 45, hrs: 36 }, pd: { on: false, rate: 55, hrs: 24 } }, S.income);
+    const I = o.on ? { va: Object.assign({}, saved.va, { on: !!o.on.va }), civ: Object.assign({}, saved.civ, { on: !!o.on.civ }), pd: Object.assign({}, saved.pd, { on: !!o.on.pd }) } : saved;
+    const r = o.r != null ? o.r : App.planRating(), vaMo = App.vaPay(r);
     const retGross = +(App.fact('ret.pay') || 0);
     const offset = r >= 50 ? 0 : Math.min(retGross, vaMo); // VA waiver under 50%
     const retMo = retGross - offset;
@@ -26,7 +28,7 @@
   };
 
   App.page({ id: 'income', title: 'Income', icon: '💵', group: 'Money', tone: 'money', blurb: 'Retired pay and VA pay are the base. Switch on nursing jobs to see what each adds.', render(el) {
-    const M = App.incomeModel(), I = M.I;
+    const M = App.incomeModel(), I = M.I, IV = App.v('income', { per: 'year' }), dv = IV.per === 'month' ? 12 : 1;
     const lines = [
       ['mil', 'Army retired pay', M.retMo * 12, M.offset ? `after the VA waiver of ${money(M.offset, 2)} a month (under 50%)` : 'before tax'],
       ['va', `VA disability pay at ${M.r}%`, M.vaMo * 12, 'tax free'],
@@ -60,10 +62,15 @@
           <label>Hours a month <input type="number" data-k="pd.hrs" value="${esc(I.pd.hrs)}" min="0" max="200"></label>
           <p class="small muted">Per diem pays more per hour but no benefits.</p></div>
       </div>
-      <div class="panel"><h3>Rough taxes (per year)</h3>
-        <table class="simple"><tr><td>Federal income tax</td><td>${money(M.fed)}</td></tr><tr><td>Minnesota income tax (retired pay is exempt)</td><td>${money(M.mn)}</td></tr><tr><td>Social Security and Medicare (7.65% of wages)</td><td>${money(M.fica)}</td></tr>${M.fers ? `<tr><td>FERS pension (4.4% of VA pay)</td><td>${money(M.fers)}</td></tr>` : ''}</table>
-        <p class="small muted">Single filer, standard deduction, no other income. Real withholding will differ. ${esc(REF.tax.note)}</p></div>`;
+      <div class="panel"><div class="row wrap"><h3 class="grow">Where each dollar goes</h3>${App.seg('per', [['year', 'Per year'], ['month', 'Per month']], IV.per)}</div>
+        <div class="grid2"><div class="chart-box"><canvas id="incd"></canvas></div><div>
+        <table class="simple"><tr><td>Federal income tax</td><td>${money(M.fed / dv)}</td></tr><tr><td>Minnesota income tax (retired pay is exempt)</td><td>${money(M.mn / dv)}</td></tr><tr><td>Social Security and Medicare (7.65% of wages)</td><td>${money(M.fica / dv)}</td></tr>${M.fers ? `<tr><td>FERS pension (4.4% of VA pay)</td><td>${money(M.fers / dv)}</td></tr>` : ''}<tr><td><b>Take-home</b></td><td><b>${money(M.netYr / dv)}</b></td></tr></table>
+        <p class="small muted">2027 tax tables, single filer, standard deduction, no other income. Real withholding will differ. ${esc(REF.tax.note)}</p></div></div></div>`;
     App.bindPicker(el, 'ir');
+    App.bindSeg(el, 'income');
+    const parts = [['Take-home', M.netYr, App.C.ok], ['Federal tax', M.fed, App.C.bad], ['Minnesota tax', M.mn, '#e07a6f'], ['Social Security & Medicare', M.fica, '#e0a64a'], ['FERS pension', M.fers, App.C.va]].filter(x => x[1] > 0);
+    App.chart(App.$('#incd', el), { type: 'doughnut', data: { labels: parts.map(x => x[0]), datasets: [{ data: parts.map(x => x[1] / dv), backgroundColor: parts.map(x => x[2]) }] },
+      options: { cutout: '58%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => `${c.label}: ${money(c.parsed)} (${Math.round(c.parsed * dv / M.grossYr * 100)}%)` } } } } });
     el.querySelectorAll('[data-on]').forEach(c => c.onchange = () => { M.I[c.dataset.on].on = c.checked; App.save('income'); App.rerender(); });
     el.querySelectorAll('[data-k]').forEach(c => c.onchange = () => { const [a, b] = c.dataset.k.split('.'); M.I[a][b] = c.value; App.save('income'); App.rerender(); });
   } });

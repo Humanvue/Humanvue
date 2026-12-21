@@ -34,6 +34,7 @@ jobs:
           python3 tools/fetch_pay.py > /tmp/loc.js && mv /tmp/loc.js js/data/locality.js || echo "locality kept"
           python3 tools/fetch_col.py > /tmp/col.js && mv /tmp/col.js js/data/col.js || echo "cost of living kept"
           python3 tools/fetch_usajobs.py js/data > /tmp/uj.js && mv /tmp/uj.js js/data/usajobs.js || echo "jobs kept"
+          python3 tools/fetch_tsp.py > /tmp/tsp.js && mv /tmp/tsp.js js/data/tsp.js || echo "TSP prices kept"
       - name: Combine sites
         run: |
           mkdir -p _site

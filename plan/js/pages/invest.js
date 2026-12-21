@@ -30,8 +30,9 @@
       { n: `VA nurse: you ${num(V.vaPct, 5)}% + VA ${matchPct(num(V.vaPct, 5))}%`, tone: 'va', pts: grow(bal, vaYr) },
       { n: `Civilian: you ${num(V.civPct, 5)}% + employer ${Math.min(num(V.civMatch, 4), num(V.civPct, 5))}%`, tone: 'school', pts: grow(bal, civYr) }
     ];
-    const max = Math.max(...lines.map(l => l.pts[yrs]), 1), W = 640, H = 220;
-    const path = (pts) => pts.map((v, i) => `${i ? 'L' : 'M'}${(i / yrs * (W - 70) + 60).toFixed(1)},${(H - 25 - v / max * (H - 40)).toFixed(1)}`).join(' ');
+    const IV = App.v('invest', { show: 'all', real: 'nominal', per: 10, funds: ['G Fund', 'C Fund', 'S Fund', 'I Fund'] });
+    const TP = REF.tspPrices || { rows: [], funds: [] };
+    const defl = (v, i) => IV.real === 'real' ? v / Math.pow(1.025, i) : v;
     const months = App.budgetMonthly(), cash = num(V.cash, null);
     const debtRows = S.budget.rows.filter(x => !x.off && /capital one|apple card|affirm|upstart|klarna|card payment/i.test(x.name));
     const mg = App.marginal();
@@ -59,16 +60,29 @@
         <div>${field('civPct', 'Civilian: you put in %', V.civPct, 'min="0" max="60"')}${field('civMatch', 'Employer match up to %', V.civMatch, 'min="0" max="10" step="0.5"')}${M.I.civ.on ? '' : field('civSalary', 'Civilian salary $', V.civSalary, 'min="0" step="1000"')}<p class="small muted">Ask each employer for their match. Many Twin Cities hospitals also add a pension or a flat contribution.</p></div>
       </div></div>
       <div class="panel"><h3>What the TSP could grow to in ${yrs} years</h3>
-        <svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Growth chart">
-          ${[0, .5, 1].map(f => `<line x1="60" x2="${W - 10}" y1="${H - 25 - f * (H - 40)}" y2="${H - 25 - f * (H - 40)}" stroke="#e2e5e0"/><text x="55" y="${H - 21 - f * (H - 40)}" text-anchor="end" font-size="11" fill="#66706a">${money(max * f / 1000)}k</text>`).join('')}
-          <text x="60" y="${H - 6}" font-size="11" fill="#66706a">now</text><text x="${W - 10}" y="${H - 6}" text-anchor="end" font-size="11" fill="#66706a">${yrs} yrs</text>
-          ${lines.map(l => `<path d="${path(l.pts)}" fill="none" stroke="var(--${l.tone})" stroke-width="2.5"/>`).join('')}
-        </svg>
-        ${lines.map(l => `<div class="row"><span class="dot" style="background:var(--${l.tone})"></span><span class="grow">${esc(l.n)}</span><b>${money(l.pts[yrs])}</b></div>`).join('')}
-        <p class="small muted">Assumes ${num(V.ret, 6)}% a year and the same pay each year. Real returns go up and down. Not financial advice from a licensed advisor.</p></div>
+        <div class="row wrap slicer"><span class="small muted">Show (this page only):</span>${App.seg('show', [['all', 'All three'], ['0', 'Leave alone'], ['1', 'VA nurse'], ['2', 'Civilian']], IV.show)}${App.seg('real', [['nominal', 'Future dollars'], ['real', "Today's dollars"]], IV.real)}</div>
+        <div class="chart-box tall"><canvas id="tspc"></canvas></div>
+        ${lines.map(l => `<div class="row"><span class="dot" style="background:var(--${l.tone})"></span><span class="grow">${esc(l.n)}</span><b>${money(defl(l.pts[yrs], yrs))}</b></div>`).join('')}
+        <p class="small muted">Assumes ${num(V.ret, 6)}% a year and the same pay each year. "Today's dollars" takes out 2.5% a year of inflation. Real returns go up and down. Not financial advice from a licensed advisor.</p></div>
+      ${TP.rows.length ? `<div class="panel"><div class="row wrap"><h3 class="grow">How the TSP funds have actually done</h3>${App.seg('per', [[1, '1 year'], [5, '5 years'], [10, '10 years'], [15, '15 years']], IV.per)}</div>
+        <div class="row wrap slicer"><span class="small muted">Funds (this page only):</span>${TP.funds.map(f => `<label class="tick"><input type="checkbox" data-fund="${esc(f)}" ${IV.funds.includes(f) ? 'checked' : ''}> ${esc(f)}</label>`).join('')}</div>
+        <div class="chart-box tall"><canvas id="tfh"></canvas></div>
+        <p class="small muted">What $10,000 put in ${IV.per} year${IV.per > 1 ? 's' : ''} ago would be worth now, from TSP's month-end share prices (through ${esc(TP.asOf)}, refreshed daily). Past results don't promise future ones.</p></div>` : ''}
       <div class="panel"><h3>Guidance</h3><ul class="clean">${tips.map(([c, t, d]) => `<li><span class="chip ${c}">${c === 'ok' ? 'tip' : 'first'}</span> <b>${t}</b><div class="small">${d}</div></li>`).join('')}</ul></div>
       <div class="panel"><h3>TSP funds in plain words</h3><table class="simple left">${L.tspFunds.map(f => `<tr><td><b>${f.name}</b></td><td>${f.what}</td><td>${'●'.repeat(f.risk)}${'○'.repeat(5 - f.risk)}</td></tr>`).join('')}</table></div>`;
     bindFields(el, V, 'invest');
+    App.bindSeg(el, 'invest');
+    el.querySelectorAll('[data-fund]').forEach(c => c.onchange = () => { const f = c.dataset.fund; IV.funds = c.checked ? IV.funds.concat(f) : IV.funds.filter(x => x !== f); App.rerender(); });
+    if (TP.rows.length) {
+      const rows = TP.rows.slice(-(IV.per * 12 + 1)), fc = { 'G Fund': App.C.mil, 'F Fund': '#7cb342', 'C Fund': App.C.school, 'S Fund': '#1f8a8a', 'I Fund': App.C.va, 'L Income': '#9e9d24', 'L 2030': App.C.money, 'L 2035': '#c2185b', 'L 2040': '#6d4c41' };
+      App.chart(App.$('#tfh', el), { type: 'line', data: { labels: rows.map(r => r[0].slice(0, 7)), datasets: TP.funds.map((f, i) => ({ f, i })).filter(x => IV.funds.includes(x.f)).map(({ f, i }) => {
+        const base = (rows.find(r => r[i + 1] != null) || [])[i + 1];
+        return { label: f, data: rows.map(r => r[i + 1] != null && base ? 10000 * r[i + 1] / base : null), borderColor: fc[f] || App.C.muted, backgroundColor: fc[f] || App.C.muted, pointRadius: 0, borderWidth: 2, spanGaps: true }; }) },
+        options: { interaction: { mode: 'index', intersect: false }, scales: { y: { ticks: { callback: App.moneyTick } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } } }, plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.y)}` } } } } });
+    }
+    const now = new Date().getFullYear();
+    App.chart(App.$('#tspc', el), { type: 'line', data: { labels: lines[0].pts.map((_, i) => now + i), datasets: lines.map((l, li) => ({ label: l.n, data: l.pts.map(defl), borderColor: App.C[l.tone], backgroundColor: App.C[l.tone] + '22', fill: IV.show !== 'all', pointRadius: 0, borderWidth: 2.5, hidden: IV.show !== 'all' && IV.show !== String(li) })) },
+      options: { interaction: { mode: 'index', intersect: false }, scales: { y: { ticks: { callback: App.moneyTick } }, x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.y)}` } } } } });
   } });
   // VA/FERS match: 1% automatic + 100% of first 3% + 50% of next 2%.
   function matchPct(p) { return 1 + Math.min(p, 3) + Math.max(0, Math.min(p, 5) - 3) * 0.5; }
@@ -76,16 +90,19 @@
   // ---------- Insurance ----------
   App.page({ id: 'insurance', title: 'Insurance', icon: '🛡', group: 'Money', tone: 'money', blurb: 'Health plans side by side for your expected year, plus life, auto and home.', render(el) {
     const S = App.S, N = S.ins = Object.assign({ pcp: 4, spec: 3, urgent: 1, er: 0, rxG: 1, rxB: 0, fehbPrem: 1400, hdhpPrem: 700, hdhpDed: 1750, hdhpOop: 7000, hdhpSeed: 900, hsaYou: 3600, auto: '', home: '' }, S.ins);
+    const PV = App.v('insurance', { preset: 'mine' });
+    const PRE = { light: { pcp: 1, spec: 0, urgent: 0, er: 0, rxG: 0, rxB: 0 }, typical: { pcp: 3, spec: 2, urgent: 1, er: 0, rxG: 1, rxB: 0 }, heavy: { pcp: 8, spec: 10, urgent: 2, er: 1, rxG: 3, rxB: 1 } };
+    const U = PV.preset === 'mine' ? N : Object.assign({}, N, PRE[PV.preset]);
     const T = REF.tricare, mg = App.marginal(), r = App.planRating();
     const vg = REF.vaHealth.groups.find(x => r >= x.min);
     // Rough cost of the year's care before insurance, for the HDHP.
-    const fullCost = N.pcp * 180 + N.spec * 320 + N.urgent * 220 + N.er * 2000 + N.rxG * 12 * 25 + N.rxB * 12 * 450;
-    const visitCost = N.pcp * 180 + N.spec * 320 + N.urgent * 220 + N.er * 2000;
+    const fullCost = U.pcp * 180 + U.spec * 320 + U.urgent * 220 + U.er * 2000 + U.rxG * 12 * 25 + U.rxB * 12 * 450;
+    const visitCost = U.pcp * 180 + U.spec * 320 + U.urgent * 220 + U.er * 2000;
     // Copays, or the deductible first when it is bigger (Select), capped yearly.
-    const tri = (p) => { const copays = N.pcp * p.pcp + N.spec * p.spec + N.urgent * p.urgent + N.er * p.er; const rx = N.rxG * 4 * T.rx.mailGeneric + N.rxB * 4 * T.rx.mailBrand; return { prem: p.fee, oop: Math.min(p.cap, Math.max(copays, Math.min(p.ded, visitCost)) + rx), tax: 0 }; };
+    const tri = (p) => { const copays = U.pcp * p.pcp + U.spec * p.spec + U.urgent * p.urgent + U.er * p.er; const rx = U.rxG * 4 * T.rx.mailGeneric + U.rxB * 4 * T.rx.mailBrand; return { prem: p.fee, oop: Math.min(p.cap, Math.max(copays, Math.min(p.ded, visitCost)) + rx), tax: 0 }; };
     const taxRate = mg.fed + mg.mn + REF.tax.fica;
     const plans = T.plans.filter(p => p.id !== 'primeB').map(p => Object.assign({ name: p.name, note: p.note, tone: 'mil' }, tri(p)));
-    plans.push({ name: 'FEHB regular plan (VA nurse)', tone: 'va', prem: num(N.fehbPrem, 1400), oop: N.pcp * 30 + N.spec * 45 + N.urgent * 45 + N.er * 150 + N.rxG * 12 * 10 + N.rxB * 12 * 60, tax: 0, note: 'Your share of the premium, taken before tax. Estimate: change it to the plan you pick.' });
+    plans.push({ name: 'FEHB regular plan (VA nurse)', tone: 'va', prem: num(N.fehbPrem, 1400), oop: U.pcp * 30 + U.spec * 45 + U.urgent * 45 + U.er * 150 + U.rxG * 12 * 10 + U.rxB * 12 * 60, tax: 0, note: 'Your share of the premium, taken before tax. Estimate: change it to the plan you pick.' });
     const hsaIn = Math.min(REF.limits.hsaSelf - num(N.hdhpSeed, 900), num(N.hsaYou, 0));
     const hdhpOop = Math.min(num(N.hdhpOop, 7000), Math.min(fullCost, num(N.hdhpDed, 1750)) + Math.max(0, fullCost - num(N.hdhpDed, 1750)) * 0.2);
     plans.push({ name: 'FEHB high-deductible plan + HSA (VA nurse)', tone: 'va', prem: num(N.hdhpPrem, 700), oop: hdhpOop, tax: -(hsaIn * taxRate) - num(N.hdhpSeed, 900), note: `The plan puts ${money(num(N.hdhpSeed, 900))} in your HSA, and your ${money(hsaIn)} goes in before tax (saves about ${Math.round(taxRate * 100)}%). Unused money stays yours and can be invested. You must drop TRICARE to contribute.` });
@@ -95,8 +112,10 @@
     const homeRow = S.budget.rows.find(x => /home ins|homeowner/i.test(x.name));
     el.innerHTML = `
       <div class="panel"><h3>Health plans for one year</h3>
-        <p class="small">Tell me about a normal year and the table adds up premiums, copays and tax savings.</p>
-        <div class="row wrap ins-inputs">${field('pcp', 'Primary care visits', N.pcp, 'min="0"')}${field('spec', 'Specialist visits', N.spec, 'min="0"')}${field('urgent', 'Urgent care', N.urgent, 'min="0"')}${field('er', 'ER visits', N.er, 'min="0"')}${field('rxG', 'Generic drugs (monthly)', N.rxG, 'min="0"')}${field('rxB', 'Brand drugs (monthly)', N.rxB, 'min="0"')}</div>
+        <div class="row wrap slicer"><span class="small muted">Kind of year (this page only):</span>${App.seg('preset', [['mine', 'My numbers'], ['light', 'Healthy year'], ['typical', 'Typical year'], ['heavy', 'Rough year']], PV.preset)}</div>
+        <div class="chart-box"><canvas id="insc"></canvas></div>
+        <p class="small">${PV.preset === 'mine' ? 'Using your numbers below.' : 'Using a sample year. Pick "My numbers" to use what you typed below.'} The table adds up premiums, copays and tax savings.</p>
+        <div class="row wrap ins-inputs ${PV.preset === 'mine' ? '' : 'dim'}">${field('pcp', 'Primary care visits', N.pcp, 'min="0"')}${field('spec', 'Specialist visits', N.spec, 'min="0"')}${field('urgent', 'Urgent care', N.urgent, 'min="0"')}${field('er', 'ER visits', N.er, 'min="0"')}${field('rxG', 'Generic drugs (monthly)', N.rxG, 'min="0"')}${field('rxB', 'Brand drugs (monthly)', N.rxB, 'min="0"')}</div>
         <div class="table-wrap"><table class="simple"><thead><tr><th>Plan</th><th>Premium</th><th>Your costs</th><th>HSA and tax</th><th>Total a year</th></tr></thead><tbody>
           ${plans.map(p => `<tr class="${p.total === best ? 'best' : ''}"><td><span class="chip ${p.tone}">${p.tone === 'mil' ? 'Retiree' : 'VA job'}</span> <b>${esc(p.name)}</b><div class="small muted">${p.note}</div></td><td>${money(p.prem)}</td><td>${money(p.oop)}</td><td>${p.tax ? '−' + money(-p.tax) : '—'}</td><td><b>${money(p.total)}</b>${p.total === best ? ' <span class="chip ok">lowest</span>' : ''}</td></tr>`).join('')}
         </tbody></table></div>
@@ -116,6 +135,13 @@
         <div class="panel"><h3>Homeowner insurance</h3>${field('home', 'What you pay a year $', N.home, 'min="0"')}<p class="small muted">${homeRow ? `From "${esc(homeRow.name)}".` : 'Yours may be inside the PennyMac escrow payment. Check your escrow statement.'}</p>${savings(REF.saveTips.home, num(N.home, 0))}</div>
       </div>`;
     bindFields(el, N, 'insurance');
+    App.bindSeg(el, 'insurance');
+    App.chart(App.$('#insc', el), { type: 'bar', data: { labels: plans.map(p => p.name.replace(' (Group A)', '').replace(' (VA nurse)', '')), datasets: [
+      { label: 'Premium', data: plans.map(p => p.prem), backgroundColor: App.C.money },
+      { label: 'Copays and costs', data: plans.map(p => p.oop), backgroundColor: '#e0a64a' },
+      { label: 'HSA and tax savings', data: plans.map(p => p.tax), backgroundColor: App.C.ok },
+      { type: 'line', label: 'Total', data: plans.map(p => p.total), borderColor: App.C.va, backgroundColor: App.C.va, showLine: false, pointRadius: 7, pointStyle: 'rectRot' }] },
+      options: { indexAxis: 'y', interaction: { mode: 'index', intersect: false }, scales: { x: { stacked: true, ticks: { callback: App.moneyTick } }, y: { stacked: true, grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.x)}` } } } } });
   } });
   function savings(tips, yr) {
     return `${yr ? `<p>Shopping and the tips below often save <b>${money(yr * 0.1)} to ${money(yr * 0.25)}</b> a year (10 to 25%). These are typical ranges, not quotes.</p>` : ''}<ul class="clean small">${tips.map(([t, s]) => `<li>${esc(t)} <span class="muted">· ${esc(s)}</span></li>`).join('')}</ul>`;

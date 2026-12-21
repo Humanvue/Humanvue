@@ -29,13 +29,13 @@ REF.vaNurse = {
 
 // Simple tax tables for rough take-home estimates (single filer).
 REF.tax = {
-  title: 'Federal and Minnesota income tax brackets (single)',
-  asOf: '2026-01-01',
-  source: 'https://www.irs.gov/ and https://www.revenue.state.mn.us/',
-  fedStd: 16100,
-  fed: [[12400, .10], [50400, .12], [105700, .22], [201775, .24], [256225, .32], [640600, .35], [Infinity, .37]],
-  mnStd: 14950,
-  mn: [[32570, .0535], [106990, .068], [198630, .0785], [Infinity, .0985]],
+  title: 'Federal and Minnesota income tax brackets, 2027 (single)',
+  asOf: '2026-12-15',
+  source: 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts and https://www.revenue.state.mn.us/press-release/2026-12-15/minnesota-income-tax-brackets-standard-deduction-and-dependent-exemption',
+  fedStd: 16600,
+  fed: [[12800, .10], [52025, .12], [109125, .22], [208325, .24], [264550, .32], [661375, .35], [Infinity, .37]],
+  mnStd: 15800,
+  mn: [[34390, .0535], [112980, .068], [209740, .0785], [Infinity, .0985]],
   fica: 0.0765,
   note: 'Minnesota does not tax military retired pay (full subtraction since tax year 2023). VA disability pay is tax free everywhere.'
 };

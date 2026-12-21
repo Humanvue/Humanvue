@@ -1,4 +1,4 @@
-// Public numbers for the Wave 3 money pages: TRICARE costs, IRS limits, life
+// Public numbers for the money pages: TRICARE costs, IRS limits, life
 // insurance rules and the common-budget checklist. No personal data here.
 window.REF = window.REF || {};
 
@@ -14,7 +14,7 @@ REF.tricare = { title: 'TRICARE retiree costs (2027)', asOf: '2026-11-07',
   rules: [
     'Retiring is a qualifying life event: you have 90 days after your retirement date to enroll in Prime or Select. Miss it and you wait for open season (Nov to Dec).',
     'Fees are charged per year and can be paid monthly from your retired pay.',
-    'TRICARE Dental for retirees ended in 2019. Retiree dental and vision are through FEDVIP (benefeds.gov), which you pick within 60 days of retiring or at open season.',
+    'TRICARE dental for retirees ended at the end of 2018. Retiree dental and vision are through FEDVIP (benefeds.gov), which you pick within 60 days of retiring or at open season.',
     'TRICARE is not a high-deductible plan, so while you are on TRICARE you cannot put money in an HSA.'
   ]
 };
@@ -24,7 +24,7 @@ REF.vaHealth = { title: 'VA health care by rating', asOf: '2026-12-20', source: 
     { min: 50, pg: 1, text: 'Priority Group 1: no copays for any care or medicine, plus free dental only if 100% or a dental condition is rated.' },
     { min: 30, pg: 2, text: 'Priority Group 2: no copays for service-connected care. Small copays for other care and drugs.' },
     { min: 10, pg: 3, text: 'Priority Group 3: no copays for service-connected care. Small copays for other care and drugs.' },
-    { min: 0, pg: 5, text: 'Priority Group 5 to 8: depends on income. Recent combat veterans get 10 years of free care for conditions tied to service (Iraq 2007-2008 counts under the PACT Act).' }
+    { min: 0, pg: 5, text: 'Priority Group 5 to 8: depends on income. Your Iraq tour (2007 to 2008) means you can enroll under the PACT Act no matter your income, and combat veterans get free care for conditions tied to that service for 10 years after leaving.' }
   ],
   hsa: 'Care at VA for a service-connected rating does not block an HSA. Care at VA for other things in the last 3 months does, unless you have a disability rating (since 2016 a rated veteran keeps HSA eligibility).'
 };

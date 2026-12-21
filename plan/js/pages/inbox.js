@@ -17,19 +17,59 @@
     return esc(typeof v === 'object' ? JSON.stringify(v) : v);
   };
 
-  App.page({ id: 'home', title: 'Home', icon: '⌂', group: 'Start', blurb: 'Your whole plan on one screen.', render(el) {
+  App.page({ id: 'home', title: 'Home', icon: '⌂', group: 'Start', noJump: true, blurb: 'Where things stand, what is coming up, and what to do next.', render(el) {
     const S = App.S, r = App.planRating(), calc = App.combined(S.conds), n = App.pendingCount();
-    const ret = App.fact('ret.pay');
+    const ret = App.fact('ret.pay'), retDate = App.fact('ret.date');
+    const V = App.v('home', { r, show: 'net' });
+    // Monthly money in four job scenarios, at the rating picked on this page only.
+    const scen = [['Retired + VA pay', {}], ['+ VA nurse', { va: 1 }], ['+ Civilian nurse', { civ: 1 }], ['+ Civilian + per diem', { civ: 1, pd: 1 }]]
+      .map(([label, on]) => ({ label, M: App.incomeModel({ r: V.r, on }) }));
+    const bills = App.budgetMonthly ? App.budgetMonthly() : 0;
+    // Take-home: taxes come out of retired pay and wages; VA pay is tax free.
+    const k = (M, key) => { if (V.show !== 'net' || key === 'va') return 1; const taxable = M.retMo * 12 + M.wages; return taxable ? 1 - (M.grossYr - M.netYr) / taxable : 1; };
+    // Key dates from approved data, plus your next calendar items.
+    const d = (s, add) => { const x = new Date(s + 'T12:00:00'); x.setDate(x.getDate() + add); return x; };
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const dates = [];
+    if (retDate) {
+      dates.push([d(retDate, -180), 'BDD claim window opens (180 days before)', 'va', '#/rating'], [d(retDate, -90), 'BDD claim window closes (90 days before)', 'va', '#/rating'],
+        [d(retDate, 0), 'Retirement date', 'mil', '#/income'], [d(retDate, 60), 'Last day to pick FEDVIP dental and vision (60 days)', 'money', '#/insurance'],
+        [d(retDate, 90), 'Last day to enroll in TRICARE (90 days)', 'money', '#/insurance'], [d(retDate, 120), 'SGLI coverage ends (120 days)', 'money', '#/insurance'],
+        [d(retDate, 240), 'VGLI with no health questions ends (240 days)', 'money', '#/insurance']);
+    }
+    (S.cal.events || []).forEach(e => dates.push([new Date(e.date + 'T12:00:00'), e.title, e.type === 'other' ? '' : e.type, '#/calendar']));
+    const soon = dates.filter(x => x[0] >= today).sort((a, b) => a[0] - b[0]).slice(0, 8);
+    const todo = [];
+    if (n) todo.push(['#/inbox', `Review ${n} item${n > 1 ? 's' : ''} in the Inbox`, 'Nothing is used until you approve it.']);
+    if (!S.budget.rows.length) todo.push(['#/inbox', 'Import your budget file', 'Kurts-Plan-data-budget.json in Downloads › Claim Kit.']);
+    if (App.fact('tsp.balance') === undefined) todo.push(['#/invest', 'Send your latest TSP statement', 'The Investments page uses an estimate until then.']);
+    if (App.fact('home.value') === undefined) todo.push(['#/usajobs', 'Approve your home value', 'The home budget on Nurse jobs nationwide needs it.']);
+    if (!(S.cal.events || []).length) todo.push(['#/calendar', 'Load your leave plan and school dates', 'Upload the Excel file or a screenshot on the Calendar page.']);
     el.innerHTML = `
       ${n ? `<a class="panel callout warn" href="#/inbox"><b>${n} item${n > 1 ? 's' : ''} waiting for your approval.</b> Nothing gets used in the math until you approve it.</a>` : ''}
       <div class="tiles">
         <a class="tile tone-va" href="#/rating"><div class="eyebrow">VA rating estimate</div><div class="big">${calc.rounded}%</div><div class="small muted">${calc.count} rated condition${calc.count === 1 ? '' : 's'} approved</div></a>
-        <a class="tile tone-va" href="#/income"><div class="eyebrow">Planning at</div><div class="big">${r}%</div><div class="small muted">${money(App.vaPay(r), 2)} a month, tax free</div></a>
         <a class="tile tone-mil" href="#/income"><div class="eyebrow">Army retired pay</div><div class="big">${ret ? money(+ret) : '—'}</div><div class="small muted">${ret ? 'a month, before tax' : 'approve it in the Inbox'}</div></a>
-        <a class="tile tone-mil" href="#/benefits"><div class="eyebrow">Retirement date</div><div class="big">${App.fact('ret.date') ? fmtDate(App.fact('ret.date') + 'T12:00:00') : '—'}</div><div class="small muted">BDD claim window 1 Feb – 2 May 2027</div></a>
+        <a class="tile tone-mil" href="#/calendar"><div class="eyebrow">Retirement date</div><div class="big">${retDate ? fmtDate(retDate + 'T12:00:00') : '—'}</div><div class="small muted">${retDate ? Math.max(0, Math.ceil((new Date(retDate + 'T12:00:00') - today) / 864e5)) + ' days to go' : ''}</div></a>
+        <a class="tile tone-money" href="#/budget"><div class="eyebrow">Bills a month</div><div class="big">${bills ? money(bills) : '—'}</div><div class="small muted">${S.budget.rows.length} budget rows</div></a>
       </div>
-      <div class="panel"><h3>Color key</h3><p><span class="chip mil">Military</span> <span class="chip school">School & nursing</span> <span class="chip va">VA</span> <span class="chip money">Money</span></p></div>
-      <div class="panel"><h3>What's built</h3><ul class="clean">${App.pages.filter(p => !p.hidden && p.id !== 'home').map(p => `<li><a href="#/${p.id}">${p.icon} ${esc(p.title)}</a> ${p.wave ? `<span class="chip">coming in Wave ${p.wave}</span>` : '<span class="chip ok">ready</span>'}</li>`).join('')}</ul></div>`;
+      <div class="panel"><div class="row wrap"><h3 class="grow">Money each month after you retire</h3>
+          ${App.seg('show', [['net', 'Take-home'], ['gross', 'Before tax']], V.show)}</div>
+        <div class="row wrap slicer"><span class="small muted">VA rating on this chart:</span>${App.seg('r', [50, 60, 70, 80, 90, 100].map(x => [x, x + '%']), V.r)}</div>
+        <div class="chart-box tall"><canvas id="hc"></canvas></div>
+        <p class="small muted">Each bar is a job choice. The line is your bills (${money(bills)} a month from the Budget page). Job pay comes from your Income page settings. Changing the rating here doesn't change any other page.</p></div>
+      <div class="grid2">
+        <div class="panel"><h3>Coming up</h3><ul class="clean">${soon.map(([t, label, tone, href]) => `<li class="row"><span class="chip ${tone}">${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: t.getFullYear() !== today.getFullYear() ? 'numeric' : undefined })}</span><a class="grow" href="${href}">${esc(label)}</a></li>`).join('') || '<li class="muted">Approve your retirement date and calendar dates to see them here.</li>'}</ul></div>
+        <div class="panel"><h3>Next steps</h3><ul class="clean">${todo.map(([href, t, sub]) => `<li><a href="${href}"><b>${esc(t)}</b></a><div class="small muted">${esc(sub)}</div></li>`).join('') || '<li class="muted">Nothing waiting on you.</li>'}</ul>
+          <p class="small"><span class="chip mil">Military</span> <span class="chip school">School & nursing</span> <span class="chip va">VA</span> <span class="chip money">Money</span></p></div>
+      </div>`;
+    App.bindSeg(el, 'home');
+    const src = (key, color, lab) => ({ label: lab, backgroundColor: color, order: 1, data: scen.map(s => (key === 'wages' ? s.M.wages : key === 'ret' ? s.M.retMo * 12 : s.M.vaMo * 12) * k(s.M, key) / 12), stack: 'a' });
+    App.chart(App.$('#hc', el), { type: 'bar', data: { labels: scen.map(s => s.label), datasets: [
+      src('ret', App.C.mil, 'Army retired pay'), src('va', App.C.va, 'VA disability pay'), src('wages', App.C.school, 'Nursing pay'),
+      { type: 'line', order: 0, label: 'Bills', data: scen.map(() => bills), borderColor: App.C.bad, backgroundColor: App.C.bad, pointRadius: 0, borderDash: [6, 4], borderWidth: 2 }] },
+      options: { interaction: { mode: 'index', intersect: false }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: App.moneyTick } } },
+        plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.y)}`, footer: (items) => { const i = items[0].dataIndex; const tot = items.filter(x => x.dataset.stack).reduce((t, x) => t + x.parsed.y, 0); return `Total ${money(tot)} · after bills ${money(tot - bills)}`; } } } } } });
   } });
 
   let tab = 'pending';

@@ -34,6 +34,8 @@
 <script src="js/data/usajobs.js"></script>
 <script src="js/data/jobs.js"></script>
 <script src="js/data/money.js"></script>
+<script src="js/data/tsp.js"></script>
+<script src="js/vendor/chart.umd.min.js"></script>
 <script src="js/core.js"></script>
 <script src="js/pages/inbox.js"></script>
 <script src="js/pages/rating.js"></script>
@@ -45,8 +47,10 @@
 <script src="js/pages/calendar.js"></script>
 <script src="js/pages/later.js"></script>
 <script>
-  // Keep page order: Start, VA, Jobs, Money, Schedule.
-  const order = ['Start', 'VA', 'Jobs', 'Money', 'Schedule'];
+  // Menu groups, in the order of a normal week: today, the claim, the career, the money.
+  const rename = { VA: 'VA claim', Jobs: 'Nursing career' };
+  App.pages.forEach(p => { p.group = rename[p.group] || p.group; if (p.id === 'freshness') p.group = 'Data'; });
+  const order = ['Start', 'Schedule', 'VA claim', 'Nursing career', 'Money', 'Data'];
   App.pages.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
   document.getElementById('menu').onclick = () => document.body.classList.toggle('nav-open');
   document.getElementById('nav').addEventListener('click', e => { if (e.target.closest('a')) document.body.classList.remove('nav-open'); });
