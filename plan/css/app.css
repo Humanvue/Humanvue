@@ -135,3 +135,24 @@ table.simple th { font-size: .75rem; text-transform: uppercase; color: var(--mut
   input[type=search] { min-width: 0; width: 100%; }
 }
 [hidden] { display: none !important; }
+/* Wave 2 */
+.benefit { border-top: 1px solid var(--line); padding: .6rem 0; } .benefit p { margin: .3rem 0; }
+.foryou.school { background: var(--school-bg); }
+table.steps td, table.steps th { text-align: right; } table.steps td:first-child, table.steps th:first-child { text-align: left; }
+.jobs { display: flex; flex-direction: column; }
+.job { display: flex; gap: 1rem; justify-content: space-between; border-top: 1px solid var(--line); padding: .6rem 0; }
+.job-main a { color: var(--ink); text-decoration: none; } .job-main a:hover { text-decoration: underline; }
+.job-pay { text-align: right; min-width: 190px; }
+.table-wrap { overflow-x: auto; }
+table.sortable tr[data-st] { cursor: pointer; } table.sortable tr[data-st]:hover { background: #f6f7f4; }
+table.simple tr.home td { background: var(--mil-bg); } table.simple tr.sel td { background: var(--school-bg); }
+table.sortable td, table.sortable th { text-align: right; } table.sortable td:first-child, table.sortable th:first-child { text-align: left; }
+.filters { margin-bottom: .6rem; } .filters select { max-width: 220px; }
+.loc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .3rem; }
+.loc { display: flex; justify-content: space-between; gap: .5rem; font-size: .84rem; border-bottom: 1px solid var(--line); padding: .25rem .2rem; } .loc.home { background: var(--mil-bg); }
+.range-row { display: grid; grid-template-columns: 240px 1fr 150px; gap: .8rem; align-items: center; padding: .35rem 0; }
+.range { position: relative; height: 16px; background: #f0f1ee; border-radius: 6px; }
+.rfill { position: absolute; top: 0; bottom: 0; background: var(--school); border-radius: 6px; opacity: .75; }
+.rdot { position: absolute; top: -3px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--money); border: 3px solid #fff; }
+.tile .big { word-break: break-word; }
+@media (max-width: 860px) { .job { flex-direction: column; } .job-pay { text-align: left; } .range-row { grid-template-columns: 1fr 120px; } .range-row .range { grid-column: 1 / -1; grid-row: 2; } }
