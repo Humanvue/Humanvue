@@ -1,11 +1,11 @@
-# Publishes the trivia/ folder to GitHub Pages on every push.
+# Publishes Squad Trivia (site root) and Kurt's Plan (/plan/) to GitHub Pages.
 # One-time setup: Settings > Pages > Source: GitHub Actions.
 name: Deploy Squad Trivia
 
 on:
   push:
-    branches: [main, claude/project-thread-vingpb]
-    paths: ['trivia/**', '.github/workflows/trivia-pages.yml']
+    branches: [main, claude/project-thread-vingpb, claude/project-thread-01h2hv]
+    paths: ['trivia/**', 'plan/**', '.github/workflows/trivia-pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,8 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Combine sites
+        run: |
+          mkdir -p _site
+          cp -r trivia/. _site/
+          if [ -d plan ]; then mkdir -p _site/plan && cp -r plan/. _site/plan/ && rm -rf _site/plan/tools; fi
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: trivia
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

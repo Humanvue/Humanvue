@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Kurt's Plan</title>
+<meta name="theme-color" content="#1f3a2b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="css/app.css">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="logo">★</span><div><b>Kurt's Plan</b><div class="small">Army · Nursing · VA · Money</div></div></div>
+    <button class="btn menu-btn" id="menu" aria-label="Menu">☰ Menu</button>
+    <nav id="nav"></nav>
+    <div id="status" class="status small"></div>
+  </aside>
+  <main id="main" class="main"></main>
+</div>
+<div id="gate" class="gate" hidden><div class="gate-card"><div class="logo big-logo">★</div><h1>Kurt's Plan</h1><div id="gate-body"><p>Loading…</p></div></div></div>
+<script src="js/firebase-config.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/data/rates.js"></script>
+<script src="js/data/benefits.js"></script>
+<script src="js/data/cfr.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pages/inbox.js"></script>
+<script src="js/pages/rating.js"></script>
+<script src="js/pages/benefits.js"></script>
+<script src="js/pages/income.js"></script>
+<script src="js/pages/later.js"></script>
+<script>
+  // Keep page order: Start, VA, Jobs, Money, Schedule.
+  const order = ['Start', 'VA', 'Jobs', 'Money', 'Schedule'];
+  App.pages.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+  document.getElementById('menu').onclick = () => document.body.classList.toggle('nav-open');
+  document.getElementById('nav').addEventListener('click', e => { if (e.target.closest('a')) document.body.classList.remove('nav-open'); });
+  App.start();
+</script>
+</body>
+</html>

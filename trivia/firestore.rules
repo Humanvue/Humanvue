@@ -69,5 +69,19 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // Kurt's Plan (the /plan/ app). One owner: the first account to claim it.
+    // Only that account can read or write its plan document.
+    function planOwner() {
+      return get(/databases/$(database)/documents/planOwner/owner).data.uid;
+    }
+    match /planOwner/owner {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == me();
+      allow update, delete: if false;
+    }
+    match /plan/{uid} {
+      allow read, write: if signedIn() && uid == me() && planOwner() == me();
+    }
   }
 }
