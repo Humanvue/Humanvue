@@ -36,9 +36,35 @@
 
   const loadScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load ' + src)); document.head.appendChild(s); });
 
-  async function readExcel(file) {
+  App.openWorkbook = async (file) => {
     await loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
-    const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
+    return XLSX.read(await file.arrayBuffer(), { cellDates: true });
+  };
+  // Leave plans laid out as one column per month: a row of month names with the
+  // year above each, then day numbers with that day's label in the next column.
+  // Returns { 'YYYY-MM-DD': label }.
+  App.leaveGrid = (wb) => {
+    const out = {}, month = (c) => typeof c === 'string' && /^[a-z]{3,9}$/i.test(c.trim()) ? MON.indexOf(c.trim().slice(0, 3).toLowerCase()) : -1;
+    wb.SheetNames.forEach(n => {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null });
+      // The year can sit above the month name or above the label column beside it.
+      const year = (i, j) => [rows[i - 1][j], rows[i - 1][j + 1]].map(Number).find(y => y > 2000 && y < 2100) || 0;
+      const h = rows.findIndex((r, i) => i > 0 && r.filter((c, j) => month(c) >= 0 && year(i, j)).length >= 2);
+      if (h < 0) return;
+      rows[h].forEach((c, j) => {
+        const m = month(c), y = m >= 0 && year(h, j); if (!y) return;
+        rows.slice(h + 1, h + 32).forEach(r => {
+          const d = r[j], t = r[j + 1];
+          if (!Number.isInteger(d) || d < 1 || typeof t !== 'string' || /^\s*(n\/a)?\s*$/i.test(t)) return;
+          const date = new Date(y, m, d, 12); if (date.getMonth() === m) out[iso(date)] = t.trim();
+        });
+      });
+    });
+    return out;
+  };
+
+  async function readExcel(file) {
+    const wb = await App.openWorkbook(file);
     const days = [];
     const names = wb.SheetNames.includes('Day by Day') ? ['Day by Day'] : wb.SheetNames;
     names.forEach(n => {
@@ -55,6 +81,7 @@
         if (t != null) days.push({ date: iso(new Date(d.getTime() + 12 * 36e5)), title: String(t).trim() });
       });
     });
+    if (!days.length) Object.entries(App.leaveGrid(wb)).forEach(([date, title]) => { if (!SKIP.test(title) && !/^done$/i.test(title)) days.push({ date, title }); });
     return toRanges(days);
   }
 

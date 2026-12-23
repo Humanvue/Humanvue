@@ -8,6 +8,9 @@
     if (f.kind === 'note') return esc(v);
     if (f.kind === 'expense') return `${esc(v.name)}: ${money(+v.amt, 2)} ${({ weekly: 'a week', monthly: 'a month', quarterly: 'every 3 months', yearly: 'a year', once: 'one time' })[v.freq] || ''}${v.cat ? ' · ' + esc(v.cat) : ''}`;
     if (f.kind === 'event') return `${esc(v.title)} · ${fmtDate(v.date + 'T12:00:00')}${v.end && v.end !== v.date ? ' to ' + fmtDate(v.end + 'T12:00:00') : ''}`;
+    if (f.kind === 'leaveplan') { const d = new Date(), c = App.countdown(v.days, `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      return `${c.duty.length} duty days and ${c.drill.length} drill days left${c.lastDrill ? `, last drill ${fmtDate(c.lastDrill + 'T12:00:00')}` : ''}`; }
+    if (f.kind === 'rettask') return `${esc(v.title)} · ${esc(v.when || 'due')} ${fmtDate(v.due + 'T12:00:00')}`;
     if (f.kind === 'condition') return `${esc(v.name)} — ${v.pct}%${v.dc ? ` (DC ${esc(v.dc)})` : ''}${v.limb ? ' · ' + ({ la: 'left arm', ra: 'right arm', ll: 'left leg', rl: 'right leg' }[v.limb]) : ''}`;
     if (f.unit === '$') return money(+v, 2);
     if (f.unit === '$/mo') return money(+v, 2) + ' a month';
@@ -89,7 +92,7 @@
       ${Object.entries(byPage).map(([pg, fs]) => `<section class="panel"><div class="row wrap"><h3 class="grow">${esc(pageName(pg))} <span class="small muted">(${fs.length})</span></h3>${tab === 'pending' && fs.length > 1 ? `<button class="btn ok" data-all="${esc(pg)}">✓ Approve all ${fs.length} after reading them</button>` : ''}</div>${fs.map(f => `
         <div class="fact ${f.status}">
           <div class="fact-main"><div class="fact-label">${esc(f.label)}</div><div class="fact-value">${App.fmtValue(f)}</div>
-            ${f.prev !== undefined ? `<div class="small muted">Replaces: ${esc(typeof f.prev === 'object' ? JSON.stringify(f.prev) : f.prev)}</div>` : ''}
+            ${f.prev !== undefined && f.kind !== 'leaveplan' ? `<div class="small muted">Replaces: ${esc(typeof f.prev === 'object' ? JSON.stringify(f.prev) : f.prev)}</div>` : ''}
             ${f.note ? `<div class="small">${esc(f.note)}</div>` : ''}
             <div class="small muted">Source: ${esc(f.source || 'unknown')} · added ${fmtDate(f.addedAt)}${f.decidedAt ? ' · decided ' + fmtDate(f.decidedAt) : ''}</div></div>
           <div class="fact-act">${f.status !== 'approved' ? `<button class="btn ok" data-ok="${esc(f.key)}">✓ Approve</button>` : ''}${f.status !== 'rejected' ? `<button class="btn bad" data-no="${esc(f.key)}">✗ Reject</button>` : ''}${f.status !== 'pending' ? `<button class="btn" data-undo="${esc(f.key)}">Move back to waiting</button>` : ''}</div>
