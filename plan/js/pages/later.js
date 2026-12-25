@@ -3,7 +3,7 @@
   const { fmtDate, ago, esc } = App;
   App.page({ id: 'freshness', title: 'Data freshness', icon: '🕒', group: 'Start', blurb: 'When each set of data was last updated.', render(el) {
     const S = App.S;
-    const refs = [REF.cfrInfo, REF.vaComp, REF.vaNurse, REF.tax, REF.benefitsInfo, REF.usajobs, REF.locality, REF.col, REF.vaNurseInfo, REF.civEmployers, REF.perDiem, Object.assign({ title: 'Property tax rates by state' }, REF.propTax), Object.assign({ title: 'State tax on military retired pay' }, REF.stateRetTax), REF.tricare, REF.vaHealth, REF.limits, REF.life].concat(REF.tspPrices && REF.tspPrices.asOf ? [REF.tspPrices] : []);
+    const refs = [REF.cfrInfo, REF.vaComp, REF.vaNurse, REF.tax, REF.benefitsInfo, REF.usajobs, REF.locality, REF.col, REF.vaNurseInfo, REF.civEmployers, REF.perDiem, Object.assign({ title: 'Property tax rates by state' }, REF.propTax), Object.assign({ title: 'State tax on military retired pay' }, REF.stateRetTax), REF.tricare, REF.vaHealth, REF.limits, REF.life, REF.socsec, REF.fers].concat(REF.tspPrices && REF.tspPrices.asOf ? [REF.tspPrices] : []);
     const facts = Object.values(S.facts);
     const byPage = {}; facts.forEach(f => { const p = f.page || 'other'; const t = Math.max(f.decidedAt || 0, f.addedAt || 0); byPage[p] = Math.max(byPage[p] || 0, t); });
     const pageName = (id) => (App.pages.find(p => p.id === id) || { title: id }).title;

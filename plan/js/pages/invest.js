@@ -63,7 +63,7 @@
         <div class="row wrap slicer"><span class="small muted">Show (this page only):</span>${App.seg('show', [['all', 'All three'], ['0', 'Leave alone'], ['1', 'VA nurse'], ['2', 'Civilian']], IV.show)}${App.seg('real', [['nominal', 'Future dollars'], ['real', "Today's dollars"]], IV.real)}</div>
         <div class="chart-box tall"><canvas id="tspc"></canvas></div>
         ${lines.map(l => `<div class="row"><span class="dot" style="background:var(--${l.tone})"></span><span class="grow">${esc(l.n)}</span><b>${money(defl(l.pts[yrs], yrs))}</b></div>`).join('')}
-        <p class="small muted">Assumes ${num(V.ret, 6)}% a year and the same pay each year. "Today's dollars" takes out 2.5% a year of inflation. Real returns go up and down. Not financial advice from a licensed advisor.</p></div>
+        <p class="small muted">Assumes ${num(V.ret, 6)}% a year and the same pay each year. "Today's dollars" takes out 2.5% a year of inflation. Real returns go up and down. Not financial advice from a licensed advisor.</p><p class="small"><a href="#/retbudget">See what this pays you each month in retirement →</a></p></div>
       ${TP.rows.length ? `<div class="panel"><div class="row wrap"><h3 class="grow">How the TSP funds have actually done</h3>${App.seg('per', [[1, '1 year'], [5, '5 years'], [10, '10 years'], [15, '15 years']], IV.per)}</div>
         <div class="row wrap slicer"><span class="small muted">Funds (this page only):</span>${TP.funds.map(f => `<label class="tick"><input type="checkbox" data-fund="${esc(f)}" ${IV.funds.includes(f) ? 'checked' : ''}> ${esc(f)}</label>`).join('')}</div>
         <div class="chart-box tall"><canvas id="tfh"></canvas></div>

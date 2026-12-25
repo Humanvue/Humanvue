@@ -109,8 +109,8 @@
     const main = $('#main');
     document.title = p.title + ' · Kurt\'s Plan';
     main.className = 'main tone-' + (p.tone || 'none');
-    main.innerHTML = `<header class="page-head"><div class="eyebrow">${esc(p.group || '')}</div><h1>${esc(p.title)}</h1>${p.blurb ? `<p class="muted">${p.blurb}</p>` : ''}</header><div id="page"></div>`;
     App._charts.forEach(c => c.destroy()); App._charts = [];
+    main.innerHTML = `<header class="page-head"><div class="eyebrow">${esc(p.group || '')}</div><h1>${esc(p.title)}</h1>${p.blurb ? `<p class="muted">${p.blurb}</p>` : ''}</header><div id="page"></div>`;
     try { p.render($('#page')); App.jumpBar(p); } catch (e) { console.error(e); $('#page').innerHTML = `<div class="panel bad">This page hit an error: ${esc(e.message)}</div>`; }
     App.renderNav();
     window.scrollTo(0, 0);
