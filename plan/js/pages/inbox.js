@@ -28,8 +28,11 @@
     const scen = [['Retired + VA pay', {}], ['+ VA nurse', { va: 1 }], ['+ Civilian nurse', { civ: 1 }], ['+ Civilian + per diem', { civ: 1, pd: 1 }]]
       .map(([label, on]) => ({ label, M: App.incomeModel({ r: V.r, on }) }));
     const bills = App.budgetMonthly ? App.budgetMonthly() : 0;
-    // Take-home: taxes come out of retired pay and wages; VA pay is tax free.
-    const k = (M, key) => { if (V.show !== 'net' || key === 'va') return 1; const taxable = M.retMo * 12 + M.wages; return taxable ? 1 - (M.grossYr - M.netYr) / taxable : 1; };
+    // Take-home: VA pay is tax free. Retired pay carries only the tax it would owe
+    // with no job, so it is the same in every column; a job's bar carries the rest.
+    const retNetYr = scen[0].M.netYr - scen[0].M.vaMo * 12;
+    const partYr = (M, key) => key === 'va' ? M.vaMo * 12 : V.show !== 'net' ? (key === 'ret' ? M.retMo * 12 : M.wages)
+      : key === 'ret' ? retNetYr : M.netYr - M.vaMo * 12 - retNetYr;
     // Key dates from approved data, plus your next calendar items.
     const d = (s, add) => { const x = new Date(s + 'T12:00:00'); x.setDate(x.getDate() + add); return x; };
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -60,14 +63,14 @@
           ${App.seg('show', [['net', 'Take-home'], ['gross', 'Before tax']], V.show)}</div>
         <div class="row wrap slicer"><span class="small muted">VA rating on this chart:</span>${App.seg('r', [50, 60, 70, 80, 90, 100].map(x => [x, x + '%']), V.r)}</div>
         <div class="chart-box tall"><canvas id="hc"></canvas></div>
-        <p class="small muted">Each bar is a job choice. The line is your bills (${money(bills)} a month from the Budget page). Job pay comes from your Income page settings. Changing the rating here doesn't change any other page.</p></div>
+        <p class="small muted">Each bar is a job choice. The line is your bills (${money(bills)} a month from the Budget page). Job pay comes from your Income page settings. In Take-home, all the extra tax a job adds comes out of the nursing part. Changing the rating here doesn't change any other page.</p></div>
       <div class="grid2">
         <div class="panel"><h3>Coming up</h3><ul class="clean">${soon.map(([t, label, tone, href]) => `<li class="row"><span class="chip ${tone}">${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: t.getFullYear() !== today.getFullYear() ? 'numeric' : undefined })}</span><a class="grow" href="${href}">${esc(label)}</a></li>`).join('') || '<li class="muted">Approve your retirement date and calendar dates to see them here.</li>'}</ul></div>
         <div class="panel"><h3>Next steps</h3><ul class="clean">${todo.map(([href, t, sub]) => `<li><a href="${href}"><b>${esc(t)}</b></a><div class="small muted">${esc(sub)}</div></li>`).join('') || '<li class="muted">Nothing waiting on you.</li>'}</ul>
           <p class="small"><span class="chip mil">Military</span> <span class="chip school">School & nursing</span> <span class="chip va">VA</span> <span class="chip money">Money</span></p></div>
       </div>`;
     App.bindSeg(el, 'home');
-    const src = (key, color, lab) => ({ label: lab, backgroundColor: color, order: 1, data: scen.map(s => (key === 'wages' ? s.M.wages : key === 'ret' ? s.M.retMo * 12 : s.M.vaMo * 12) * k(s.M, key) / 12), stack: 'a' });
+    const src = (key, color, lab) => ({ label: lab, backgroundColor: color, order: 1, data: scen.map(s => partYr(s.M, key) / 12), stack: 'a' });
     App.chart(App.$('#hc', el), { type: 'bar', data: { labels: scen.map(s => s.label), datasets: [
       src('ret', App.C.mil, 'Army retired pay'), src('va', App.C.va, 'VA disability pay'), src('wages', App.C.school, 'Nursing pay'),
       { type: 'line', order: 0, label: 'Bills', data: scen.map(() => bills), borderColor: App.C.bad, backgroundColor: App.C.bad, pointRadius: 0, borderDash: [6, 4], borderWidth: 2 }] },
